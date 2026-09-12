@@ -1,0 +1,148 @@
+rules_version = "2";
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---------- helpers ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isDateString(value) {
+      return value is string && value.size() == 10
+           && value[0] >= "0" && value[0] <= "9"
+           && value[1] >= "0" && value[1] <= "9"
+           && value[4] >= "0" && value[4] <= "9"
+           && value[5] >= "0" && value[5] <= "9"
+           && value[7] >= "0" && value[7] <= "9"
+           && value[8] >= "0" && value[8] <= "9"
+           && value[10] >= "0" && value[10] <= "9";
+    }
+    function validStats() {
+      return true; // placeholder
+    }
+    function intInRange(val, lo, hi) {
+      return val is int && lo <= val && val <= hi;
+    }
+    function numInRange(val, lo, hi) {
+      // Firestore stores numeric values as int
+      return val is int && lo <= val && val <= hi;
+    }
+    function strInRange(val, lo, hi) {
+      return val is string && lo <= val.size() && val.size() <= hi;
+    }
+    function LEAGUES() { return [
+      "bronze", "silver", "gold", "platinum", "diamond", "master", "legend"
+    ]; }
+    function LANGS() { return ["EN", "HI", "TA", "TE", "MR", "BN", "KN", "ML"]; }
+
+    // ---------- root meta (read-only) ----------
+    match /meta/{docId} {
+      allow read: if isSignedIn();
+    }
+
+    // ---------- user profiles ----------
+    match /users/{uid} {
+      allow read: if isSignedIn();
+
+      allow create: if isOwner(uid)
+        && strInRange(request.resource.data.displayName, 1, 20)
+        && request.resource.data.avatarId is string
+        && request.resource.data.avatarId.size() >= 1
+        && request.resource.data.avatarId.size() <= 16
+        && (!("photoUrl" in request.resource.data)
+            || (request.resource.data.photoUrl is string
+                && request.resource.data.photoUrl.size() <= 2048))
+        && intInRange(request.resource.data.gradeLevel, 0, 15)
+        && numInRange(request.resource.data.xpTotal, 0, 0)
+        && numInRange(request.resource.data.weeklyXp, 0, 0)
+        && request.resource.data.weekId == ""
+        && numInRange(request.resource.data.stars, 0, 0)
+        && numInRange(request.resource.data.streakCurrent, 0, 0)
+        && numInRange(request.resource.data.streakLongest, 0, 0)
+        && isDateString(request.resource.data.lastActiveDay)
+        && (!("league" in request.resource.data)
+            || request.resource.data.league in LEAGUES())
+        && (!("lang" in request.resource.data)
+            || request.resource.data.lang in LANGS())
+        && (!("stats" in request.resource.data) || validStats())
+        && request.resource.data.achievements is list
+        && request.resource.data.achievements.size() <= 200
+        && request.resource.data.achievements
+             .filter(a, a is string).size()
+             == request.resource.data.achievements.size()
+        // Clients can never introduce bot identity anywhere.
+        && (!("isBot" in request.resource.data) || request.resource.data.isBot == false)
+        && request.resource.data.uid == request.auth.uid;
+
+      // Profile updates: name, avatar, grade, language, photoUrl, stats, achievements ONLY.
+      // xpTotal, weeklyXp, stars, streakCurrent, streakLongest, weekId, lastActiveDay
+      // are SERVER-ONLY (written by onSubmitAttempt Cloud Function).
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly([
+               "displayName","photoUrl","avatarId","gradeLevel",
+               "lang","stats","achievements"
+             ])
+        && (!("isBot" in request.resource.data) || request.resource.data.isBot == false)
+        && strInRange(request.resource.data.displayName, 1, 20)
+        && intInRange(request.resource.data.gradeLevel, 0, 15);
+
+      allow delete: if isOwner(uid);
+
+      // ---- Sub-collections (all client-writable, scoped to owner) ----
+
+      // progress/{levelOrItemId} – per-chapter progress
+      match /progress/{chapterId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // attempts/{autoId} – per-attempt records
+      match /attempts/{attemptId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // mastery/{topicId} – e.g. mastery/alphabet — drives reward sync
+      match /mastery/{topicId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // inventory/{itemId} – shop purchases
+      match /inventory/{itemId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // vocab/{wordId} – vocabulary state per word
+      match /vocab/{wordId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // mistakes/{questionId} – mistake log
+      match /mistakes/{questionId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // daily/{YYYY-MM-DD} – daily challenge state
+      match /daily/{date} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    // ---------- content (readable by signed-in; server-side writes only) ----------
+    match /content/{document=**} {
+      allow read: if isSignedIn();
+      // Writes intentionally blocked — content is managed server-side only.
+    }
+
+    // ---------- leaderboard (readable by all signed-in users) ----------
+    // leaderboard/{weekId}/entries/{uid}
+    match /leaderboard/{weekId} {
+      allow read: if isSignedIn();
+      match /entries/{uid} {
+        allow read: if isSignedIn();
+        // Only Cloud Functions can write leaderboard entries (server-authoritative).
+        allow write: if false;
+      }
+    }
+  }
+}

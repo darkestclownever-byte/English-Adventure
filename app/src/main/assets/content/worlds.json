@@ -1,0 +1,10 @@
+[
+  {"id":"world_1","order":1,"title":{"en":"English Island","hi":"इंग्लिश आइलैंड","hinglish":"English Island - English ki shuruaat yahin hoti hai!"},"emoji":"🏝️","colorHex":"#4FC3F7"},
+  {"id":"world_2","order":2,"title":{"en":"Grammar Forest","hi":"ग्रामर फॉरेस्ट","hinglish":"Grammar Forest - nouns aur pronouns ka jungle!"},"emoji":"🌳","colorHex":"#66BB6A"},
+  {"id":"world_3","order":3,"title":{"en":"Verb Valley","hi":"वर्ब वैली","hinglish":"Verb Valley - action words ki duniya!"},"emoji":"⛰️","colorHex":"#FF7043"},
+  {"id":"world_4","order":4,"title":{"en":"Tense Mountain","hi":"टेंस माउंटेन","hinglish":"Tense Mountain - time ke saath English bolo!"},"emoji":"🏔️","colorHex":"#7E57C2"},
+  {"id":"world_5","order":5,"title":{"en":"Word Castle","hi":"वर्ड कैसल","hinglish":"Word Castle - describing words ka kila!"},"emoji":"🏰","colorHex":"#EC407A"},
+  {"id":"world_6","order":6,"title":{"en":"Sentence City","hi":"सेंटेंस सिटी","hinglish":"Sentence City - poore sentences banane ka shehar!"},"emoji":"🏙️","colorHex":"#FFCA28"},
+  {"id":"world_7","order":7,"title":{"en":"Story Kingdom","hi":"स्टोरी किंगडम","hinglish":"Story Kingdom - words ka jaadu yahan hai!"},"emoji":"📖","colorHex":"#26A69A"},
+  {"id":"world_8","order":8,"title":{"en":"Galaxy of English","hi":"गैलेक्सी ऑफ़ इंग्लिश","hinglish":"Galaxy of English - final space mission!"},"emoji":"🚀","colorHex":"#5C6BC0"}
+]

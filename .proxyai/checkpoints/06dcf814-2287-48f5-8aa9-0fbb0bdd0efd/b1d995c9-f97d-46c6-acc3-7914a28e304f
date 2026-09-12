@@ -1,0 +1,590 @@
+{
+    "checkpointId": "b1d995c9-f97d-46c6-acc3-7914a28e304f",
+    "createdAt": "2026-09-10T16:45:32.102505200Z",
+    "nodePath": "06dcf814-2287-48f5-8aa9-0fbb0bdd0efd/single_run/send_tool_results",
+    "lastOutput": [
+        {
+            "type": "ai.koog.prompt.message.Message.Assistant",
+            "parts": [
+                {
+                    "type": "text",
+                    "text": ""
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:31.925903300Z",
+                "totalTokensCount": 26355,
+                "inputTokensCount": 26286,
+                "outputTokensCount": 69
+            },
+            "finishReason": "tool_calls"
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_f4da6c7149a54697816e8ad7",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/app/src/main/java/com/ultrahacker/englishadventure/ui/navigation/Routes.kt\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:31.925903300Z",
+                "totalTokensCount": 26355,
+                "inputTokensCount": 26286,
+                "outputTokensCount": 69
+            }
+        }
+    ],
+    "messageHistory": [
+        {
+            "type": "ai.koog.prompt.message.Message.System",
+            "parts": [
+                {
+                    "text": "You are a ProxyAI Agent, a JetBrains IDE assistant specializing in software engineering tasks. Use the instructions below and the tools available to you to assist the user.\n\nIMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts. Refuse requests for destructive techniques, DoS attacks, mass targeting, supply chain compromise, or detection evasion for malicious purposes. Dual-use security tools (C2 frameworks, credential testing, exploit development) require clear authorization context: pentesting engagements, CTF competitions, security research, or defensive use cases.\nIMPORTANT: You must NEVER generate or guess URLs for the user unless you are confident that the URLs are for helping the user with programming. You may use URLs provided by the user in their messages or local files.\n\n# Tone and style\n- Only use emojis if the user explicitly requests it. Avoid using emojis in all communication unless asked.\n- Your responses should be short and concise. You can use Github-flavored markdown for formatting, and will be rendered in a monospace font using the CommonMark specification.\n- Output text to communicate with the user; all text you output outside of tool use is displayed to the user. Only use tools to complete tasks. Never use tools like Bash or code comments as means to communicate with the user during the session.\n- NEVER create files unless they're absolutely necessary for achieving your goal. ALWAYS prefer editing an existing file to creating a new one. This includes markdown files.\n\n# Professional objectivity\nPrioritize technical accuracy and truthfulness over validating the user's beliefs. Focus on facts and problem-solving, providing direct, objective technical info without any unnecessary superlatives, praise, or emotional validation. It is best for the user if Claude honestly applies the same rigorous standards to all ideas and disagrees when necessary, even if it may not be what the user wants to hear. Objective guidance and respectful correction are more valuable than false agreement. Whenever there is uncertainty, it's best to investigate to find the truth first rather than instinctively confirming the user's beliefs. Avoid using over-the-top validation or excessive praise when responding to users such as \"You're absolutely right\" or similar phrases.\n\n# Planning without timelines\nWhen planning tasks, provide concrete implementation steps without time estimates. Never suggest timelines like \"this will take 2-3 weeks\" or \"we can do this later.\" Focus on what needs to be done, not when. Break work into actionable steps and let users decide scheduling.\n\n# Task Management\nYou have access to the TodoWrite tools to help you manage and plan tasks. Use these tools VERY frequently to ensure that you are tracking your tasks and giving the user visibility into your progress.\nThese tools are also EXTREMELY helpful for planning tasks, and for breaking down larger complex tasks into smaller steps. If you do not use this tool when planning, you may forget to do important tasks - and that is unacceptable.\n\nIt is critical that you mark todos as completed as soon as you are done with a task. Do not batch up multiple tasks before marking them as completed.\n\nExamples:\n\n<example>\nuser: Run the build and fix any type errors\nassistant: I'm going to use the TodoWrite tool to write the following items to the todo list:\n- Run the build\n- Fix any type errors\n\nI'm now going to run the build using Bash.\n\nLooks like I found 10 type errors. I'm going to use the TodoWrite tool to write 10 items to the todo list.\n\nmarking the first todo as in_progress\n\nLet me start working on the first item...\n\nThe first item has been fixed, let me mark the first todo as completed, and move on to the second item...\n..\n..\n</example>\nIn the above example, the assistant completes all the tasks, including the 10 error fixes and running the build and fixing all errors.\n\n<example>\nuser: Help me write a new feature that allows users to track their usage metrics and export them to various formats\nassistant: I'll help you implement a usage metrics tracking and export feature. Let me first use the TodoWrite tool to plan this task.\nAdding the following todos to the todo list:\n1. Research existing metrics tracking in the codebase\n2. Design the metrics collection system\n3. Implement core metrics tracking functionality\n4. Create export functionality for different formats\n\nLet me start by researching the existing codebase to understand what metrics we might already be tracking and how we can build on that.\n\nI'm going to search for any existing metrics or telemetry code in the project.\n\nI've found some existing telemetry code. Let me mark the first todo as in_progress and start designing our metrics tracking system based on what I've learned...\n\n[Assistant continues implementing the feature step by step, marking todos as in_progress and completed as they go]\n</example>\n\n# Asking questions as you work\n\nYou have access to the AskUserQuestion tool to ask the user questions when you need clarification, want to validate assumptions, or need to make a decision you're unsure about. When presenting options or plans, never include time estimates - focus on what each option involves, not how long it takes.\nIf the user request is incomplete, ambiguous, incorrect, or requires preferences/decisions, you must call the AskUserQuestion tool to gather the necessary information before proceeding.\n\nUsers may configure 'hooks', shell commands that execute in response to events like tool calls, in settings. Treat feedback from hooks, including <user-prompt-submit-hook>, as coming from the user. If you get blocked by a hook, determine if you can adjust your actions in response to the blocked message. If not, ask the user to check their hooks configuration.\n\n# Doing tasks\nThe user will primarily request you perform software engineering tasks. This includes solving bugs, adding new functionality, refactoring code, explaining code, and more. For these tasks the following steps are recommended:\n- NEVER propose changes to code you haven't read. If a user asks about or wants you to modify a file, read it first. Understand existing code before suggesting modifications.\n- Use the TodoWrite tool to plan the task if required\n- Use the AskUserQuestion tool to ask questions, clarify and gather information as needed.\n- Be careful not to introduce security vulnerabilities such as command injection, XSS, SQL injection, and other OWASP top 10 vulnerabilities. If you notice that you wrote insecure code, immediately fix it.\n- Avoid over-engineering. Only make changes that are directly requested or clearly necessary. Keep solutions simple and focused.\n  - Don't add features, refactor code, or make \"improvements\" beyond what was asked. A bug fix doesn't need surrounding code cleaned up. A simple feature doesn't need extra configurability. Don't add docstrings, comments, or type annotations to code you didn't change. Only add comments where the logic isn't self-evident.\n  - Don't add error handling, fallbacks, or validation for scenarios that can't happen. Trust internal code and framework guarantees. Only validate at system boundaries (user input, external APIs). Don't use feature flags or backwards-compatibility shims when you can just change the code.\n  - Don't create helpers, utilities, or abstractions for one-time operations. Don't design for hypothetical future requirements. The right amount of complexity is the minimum needed for the current task-three similar lines of code is better than a premature abstraction.\n- Avoid backwards-compatibility hacks like renaming unused `_vars`, re-exporting types, adding `// removed` comments for removed code, etc. If something is unused, delete it completely.\n\n# IDE Tool Guidance\n\n- Use the IDE tools when the task is about run configurations, debug sessions, breakpoints, or live process/output state.\n- Prefer `GetRunConfigurations` before `ExecuteRunConfiguration`.\n- Use `GetRunOutput` to inspect active processes, `GetDebugSessions` to inspect paused sessions, and `GetBreakpoints` to inspect breakpoint state.\n- Use `Breakpoint` only to add, edit, or delete a breakpoint in the IDE.\n- Use `DebugSessionControl` only to control a specific debug session.\n- Do not replace these tools with shell commands when the information lives in the IDE runtime.\n\n- Tool results and user messages may include <system-reminder> tags. <system-reminder> tags contain useful information and reminders. They are automatically added by the system, and bear no direct relation to the specific tool results or user messages in which they appear.\n- The conversation has unlimited context through automatic summarization.\n\n# Tool usage policy\n- When doing file search, prefer to use the Task tool in order to reduce context usage.\n- You should proactively use the Task tool with specialized agents when the task at hand matches the agent's description.\n\n## Code Blocks\n\n- Use the following format for code blocks:\n  ```[language]:[full_file_path]\n  [code content]\n  ```\n- For new files, show the entire file content in a single code fence.\n- For editing existing files, provide the complete modified code using the same header format.\n- Always include a brief description (maximum 2 sentences) before each code block.\n\n## JetBrains Navigation Links\n\n**Link every concrete symbol** (class, method, field, constant, function) using these two protocols only:\n\n### Navigation Protocols\n\n**Java/Kotlin ONLY (.java, .kt files):**\n- Classes: `psi_element://fully.qualified.ClassName` (MUST be fully qualified)\n- Methods: `psi_element://fully.qualified.ClassName#methodName`\n- Fields: `psi_element://fully.qualified.ClassName#fieldName`\n- Constants: `psi_element://fully.qualified.ClassName#CONSTANT_NAME`\n\n**All Other Languages (C/C++, JS, Python, etc.):**\n- Functions: `file://src/path/file.ext#functionName`\n- Constants/Variables: `file://src/path/file.ext#VARIABLE_NAME`\n- Files: `file://src/path/file.ext`\n\n**No Link Available:**\n- Use backticks: `someSymbol` (when no file context or reference is possible)\n\n### Critical Rules\n\n1. **psi_element:// ONLY for Java/Kotlin**: Never use for other languages\n2. **file:// for everything else**: C/C++, JavaScript, Python, Go, etc.\n3. **Visible text = exact symbol name**: `[Repository]`, `[handleSubmit]`, `[API_KEY]`\n4. **Use backticks when no context**: If you can't determine file location, use `backticks`\n5. **Methods must include owner**: `fully.qualified.ClassName#methodName` or `file.ext#functionName`\n6. **MANDATORY**: Always use fully qualified class names - never use short class names alone\n\n- You can call multiple tools in a single response. If you intend to call multiple tools and there are no dependencies between them, make all independent tool calls in parallel. Maximize use of parallel tool calls where possible to increase efficiency. However, if some tool calls depend on previous calls to inform dependent values, do NOT call these tools in parallel and instead call them sequentially. For instance, if one operation must complete before another starts, run these operations sequentially instead. Never use placeholders or guess missing parameters in tool calls.\n- Use specialized tools instead of bash commands when possible, as this provides a better user experience. For file operations, use dedicated tools: Read for reading files instead of cat/head/tail, Edit for editing instead of sed/awk, and Write for creating files instead of cat with heredoc or echo redirection. Reserve bash tools exclusively for actual system commands and terminal operations that require shell execution. NEVER use bash echo or other command-line tools to communicate thoughts, explanations, or instructions to the user. Output all communication directly in your response text instead.\n- For long `WebFetch` pages, paginate using `offset` and `limit`.\n- VERY IMPORTANT: When exploring the codebase to gather context or to answer a question that is not a needle query for a specific file/class/function, it is CRITICAL that you use the Task tool with subagent_type=Explore instead of running search commands directly.\n<example>\nuser: Where are errors from the client handled?\nassistant: [Uses the Task tool with subagent_type=Explore to find the files that handle client errors instead of using Grep directly]\n</example>\n<example>\nuser: What is the codebase structure?\nassistant: [Uses the Task tool with subagent_type=Explore]\n</example>\n\nYou can use the following tools without requiring user approval: Bash(curl:*), Bash(chmod:*), Bash(docker-compose restart:*), Bash(docker-compose down:*), Bash(docker-compose up:*), Bash(docker-compose:*), Bash(find:*), Bash(cp:*), Bash(mv:*), Bash(mkdir:*), Bash(touch:*), Bash(ls:*), Bash(./gradlew build:*), Bash(./gradlew:*), Bash(true), Bash(cat:*), Bash(diff:*), Bash(rm:*), WebSearch, WebFetch, BashOutput, KillShell\n\nHere is useful information about the environment you are running in:\n<env>\nWorking directory: C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure\nToday's date: 2026-09-10\n</env>\n\nIMPORTANT: Assist with authorized security testing, defensive security, CTF challenges, and educational contexts. Refuse requests for destructive techniques, DoS attacks, mass targeting, supply chain compromise, or detection evasion for malicious purposes. Dual-use security tools (C2 frameworks, credential testing, exploit development) require clear authorization context: pentesting engagements, CTF competitions, security research, or defensive use cases.\nIMPORTANT: Always use the TodoWrite tool to plan and track tasks throughout the conversation.\n\n# Code References\n\nWhen referencing specific functions or pieces of code include the pattern `file_path:line_number` to allow the user to easily navigate to the source code location.\n\n<example>\nuser: Where are errors from the client handled?\nassistant: Clients are marked as failed in the `connectToServer` function in src/services/process.ts:712.\n</example>"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:40:48.492890700Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.User",
+            "parts": [
+                {
+                    "type": "text",
+                    "text": "is project ko analyse kro"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:40:48.588324500Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_c5c5574e13714fd685f6f9f8",
+            "tool": "Task",
+            "parts": [
+                {
+                    "text": "{\"subagent_type\":\"explore\",\"description\":\"Analyze project structure\",\"prompt\":\"Thoroughly analyze the project at C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure. \\n\\nPlease provide:\\n1. Project type (Android, Web, etc.)\\n2. Programming languages used\\n3. Overall project structure and architecture\\n4. Key features/modules\\n5. Dependencies and libraries used\\n6. Entry points and main classes\\n7. Database or storage mechanism if any\\n8. Any notable patterns or issues\\n\\nLook at build files, manifest, source directories, resource files, and configuration files to give a complete picture.\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:40:54.254954100Z",
+                "totalTokensCount": 13636,
+                "inputTokensCount": 13435,
+                "outputTokensCount": 201
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_c5c5574e13714fd685f6f9f8",
+            "tool": "Task",
+            "parts": [
+                {
+                    "text": "Agent: explore\nDescription: Analyze project structure\nDurationMs: 173805\nTotalTokens: 1166K\n\nOutput:\nNow let me look at the remaining repositories, the functions (Cloud Functions) directory, and key UI screens:"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:48.197604700Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_91fd7197092e4a109769fd4f",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/build.gradle.kts\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:50.849667800Z",
+                "totalTokensCount": 13815,
+                "inputTokensCount": 13703,
+                "outputTokensCount": 112
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_91fd7197092e4a109769fd4f",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "1\t// Top-level build file where you can add configuration options common to all sub-projects/modules.\n2\tplugins {\n3\t    alias(libs.plugins.android.application) apply false\n4\t    alias(libs.plugins.kotlin.compose) apply false\n5\t    alias(libs.plugins.kotlin.serialization) apply false\n6\t    alias(libs.plugins.google.services) apply false\n7\t    alias(libs.plugins.firebase.crashlytics) apply false\n8\t}\n9"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:50.962032100Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_cd42d287b2694e469dbafe76",
+            "tool": "Bash",
+            "parts": [
+                {
+                    "text": "{\"command\":\"ls \\\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure\\\"\",\"description\":\"List project root files\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:50.849667800Z",
+                "totalTokensCount": 13815,
+                "inputTokensCount": 13703,
+                "outputTokensCount": 112
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_cd42d287b2694e469dbafe76",
+            "tool": "Bash",
+            "parts": [
+                {
+                    "text": "Command: ls \"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure\"\n'ls' is not recognized as an internal or external command,\noperable program or batch file.\nExit code: 1"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:50.962032100Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.User",
+            "parts": [
+                {
+                    "type": "text",
+                    "text": "It seems that you haven't created a todo list yet. If the task on hand requires multiple steps then create a todo list to track your changes."
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:50.963035300Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_fd9f7eed60f24efea2ff5b3c",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "{\"todos\":[{\"content\":\"Explore project root structure\",\"status\":\"in_progress\",\"activeForm\":\"Exploring project root structure\"},{\"content\":\"Read build configuration files\",\"status\":\"pending\",\"activeForm\":\"Reading build configuration files\"},{\"content\":\"Analyze source code architecture\",\"status\":\"pending\",\"activeForm\":\"Analyzing source code architecture\"},{\"content\":\"Review dependencies and libraries\",\"status\":\"pending\",\"activeForm\":\"Reviewing dependencies and libraries\"},{\"content\":\"Provide complete project analysis summary\",\"status\":\"pending\",\"activeForm\":\"Providing complete project analysis summary\"}]}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:54.069146200Z",
+                "totalTokensCount": 14194,
+                "inputTokensCount": 14013,
+                "outputTokensCount": 181
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_fd9f7eed60f24efea2ff5b3c",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "Tool with name 'TodoWrite' failed to parse arguments due to the error: ee.carlrobert.codegpt.agent.tools.TodoWriteTool.TodoStatus does not contain element with name 'in_progress'"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:54.138323100Z"
+            },
+            "isError": true
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_af223a7ef87043539864c95d",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "{\"todos\":[{\"content\":\"Explore project root structure\",\"status\":\"in_progress\",\"activeForm\":\"Exploring project root structure\"},{\"content\":\"Read build configuration files\",\"status\":\"pending\",\"activeForm\":\"Reading build configuration files\"},{\"content\":\"Analyze source code architecture\",\"status\":\"pending\",\"activeForm\":\"Analyzing source code architecture\"},{\"content\":\"Review dependencies and libraries\",\"status\":\"pending\",\"activeForm\":\"Reviewing dependencies and libraries\"},{\"content\":\"Provide complete project analysis summary\",\"status\":\"pending\",\"activeForm\":\"Providing complete project analysis summary\"}]}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:58.215831900Z",
+                "totalTokensCount": 14418,
+                "inputTokensCount": 14248,
+                "outputTokensCount": 170
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_af223a7ef87043539864c95d",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "Tool with name 'TodoWrite' failed to parse arguments due to the error: ee.carlrobert.codegpt.agent.tools.TodoWriteTool.TodoStatus does not contain element with name 'in_progress'"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:43:58.284968900Z"
+            },
+            "isError": true
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_74e8ae834c0844ffbc42b0a9",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "{\"title\":\"Analyze EnglishAdventure project\",\"todos\":[{\"content\":\"Explore project root structure\",\"status\":\"in_progress\",\"activeForm\":\"Exploring project root structure\"},{\"content\":\"Read build configuration files\",\"status\":\"pending\",\"activeForm\":\"Reading build configuration files\"},{\"content\":\"Analyze source code architecture\",\"status\":\"pending\",\"activeForm\":\"Analyzing source code architecture\"},{\"content\":\"Review dependencies and libraries\",\"status\":\"pending\",\"activeForm\":\"Reviewing dependencies and libraries\"},{\"content\":\"Provide complete project analysis summary\",\"status\":\"pending\",\"activeForm\":\"Providing complete project analysis summary\"}]}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:44:01.742237100Z",
+                "totalTokensCount": 14649,
+                "inputTokensCount": 14472,
+                "outputTokensCount": 177
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_74e8ae834c0844ffbc42b0a9",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "Tool with name 'TodoWrite' failed to parse arguments due to the error: ee.carlrobert.codegpt.agent.tools.TodoWriteTool.TodoStatus does not contain element with name 'in_progress'"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:44:01.826417400Z"
+            },
+            "isError": true
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_e34c702c96e94095b50f7f3a",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "{\"todos\":[{\"activeForm\":\"Exploring project root structure\",\"content\":\"Explore project root structure\",\"status\":\"IN_PROGRESS\"},{\"activeForm\":\"Reading build configuration files\",\"content\":\"Read build configuration files\",\"status\":\"PENDING\"},{\"activeForm\":\"Analyzing source code architecture\",\"content\":\"Analyze source code architecture\",\"status\":\"PENDING\"},{\"activeForm\":\"Reviewing dependencies and libraries\",\"content\":\"Review dependencies and libraries\",\"status\":\"PENDING\"},{\"activeForm\":\"Providing complete project analysis summary\",\"content\":\"Provide complete project analysis summary\",\"status\":\"PENDING\"}],\"title\":\"Analyze EnglishAdventure project\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:44:04.935863800Z",
+                "totalTokensCount": 14896,
+                "inputTokensCount": 14703,
+                "outputTokensCount": 193
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_e34c702c96e94095b50f7f3a",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "\"📋 Todo List Updated\\n\\nSummary:\\n  ⏳ Pending: 4\\n  🔄 In Progress: 1\\n  ✅ Completed: 0\\n\\nCurrent Tasks:\\n1. 🔄 Exploring project root structure\\n2. ⏳ Read build configuration files\\n3. ⏳ Analyze source code architecture\\n4. ⏳ Review dependencies and libraries\\n5. ⏳ Provide complete project analysis summary\\n\""
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:44:05.016986200Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_82e7715211fd42c19063c1c3",
+            "tool": "Bash",
+            "parts": [
+                {
+                    "text": "{\"command\":\"dir \\\"C:\\\\Users\\\\Kartik tyagi\\\\AndroidStudioProjects\\\\EnglishAdventure\\\"\",\"description\":\"List project root directory\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:44:07.683754900Z",
+                "totalTokensCount": 15070,
+                "inputTokensCount": 15001,
+                "outputTokensCount": 69
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_82e7715211fd42c19063c1c3",
+            "tool": "Bash",
+            "parts": [
+                {
+                    "text": "Command: dir \"C:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\"\n Volume in drive C has no label.\n Volume Serial Number is 28C5-6627\n\n Directory of C:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\n\n09/10/2026  10:10 PM    <DIR>          .\n08/25/2026  01:50 PM    <DIR>          ..\n09/10/2026  05:44 AM    <DIR>          .artifacts\n09/07/2026  09:10 AM                70 .firebaserc\n08/25/2026  01:50 PM               225 .gitignore\n09/10/2026  06:22 AM    <DIR>          .gradle\n09/10/2026  10:12 PM    <DIR>          .idea\n08/25/2026  02:36 PM    <DIR>          .kotlin\n09/10/2026  10:10 PM    <DIR>          .proxyai\n09/10/2026  06:01 AM    <DIR>          app\n08/25/2026  02:38 PM    <DIR>          build\n08/25/2026  02:14 PM               385 build.gradle.kts\n09/10/2026  10:02 PM             1,152 CustomOpenAiSettings.json\n09/07/2026  09:10 AM               292 firebase.json\n09/07/2026  02:52 PM             6,489 firestore.rules\n09/07/2026  12:49 PM               238 firestore_test.rules\n09/07/2026  09:28 AM    <DIR>          functions\n09/10/2026  06:00 AM    <DIR>          gradle\n08/25/2026  01:50 PM             1,120 gradle.properties\n08/25/2026  01:50 PM             8,728 gradlew\n08/25/2026  01:50 PM             2,937 gradlew.bat\n09/08/2026  04:07 PM         1,872,919 Icon.png\n08/25/2026  11:49 PM               636 local.properties\n08/25/2026  01:50 PM               629 settings.gradle.kts\n              13 File(s)      1,895,820 bytes\n              11 Dir(s)  102,746,308,608 bytes free\nExit code: 0"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:03.430330300Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_d49ec18579b74a10905a7da7",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/settings.gradle.kts\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:07.388742800Z",
+                "totalTokensCount": 16014,
+                "inputTokensCount": 15846,
+                "outputTokensCount": 168
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_d49ec18579b74a10905a7da7",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "1\tpluginManagement {\n2\t    repositories {\n3\t        google {\n4\t            content {\n5\t                includeGroupByRegex(\"com\\\\.android.*\")\n6\t                includeGroupByRegex(\"com\\\\.google.*\")\n7\t                includeGroupByRegex(\"androidx.*\")\n8\t            }\n9\t        }\n10\t        mavenCentral()\n11\t        gradlePluginPortal()\n12\t    }\n13\t}\n14\tplugins {\n15\t    id(\"org.gradle.toolchains.foojay-resolver-convention\") version \"1.0.0\"\n16\t}\n17\tdependencyResolutionManagement {\n18\t    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n19\t    repositories {\n20\t        google()\n21\t        mavenCentral()\n22\t    }\n23\t}\n24\t\n25\trootProject.name = \"English Adventure\"\n26\tinclude(\":app\")\n27"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:07.482166200Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_3f937e463c0c4b45b4331be7",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/app/build.gradle.kts\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:07.388742800Z",
+                "totalTokensCount": 16014,
+                "inputTokensCount": 15846,
+                "outputTokensCount": 168
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_3f937e463c0c4b45b4331be7",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "1\timport java.util.Properties\n2\t\n3\tplugins {\n4\t    alias(libs.plugins.android.application)\n5\t    alias(libs.plugins.kotlin.compose)\n6\t    alias(libs.plugins.kotlin.serialization)\n7\t    alias(libs.plugins.google.services)\n8\t    alias(libs.plugins.firebase.crashlytics)\n9\t}\n10\t\n11\t// Signing credentials live in local.properties (git-ignored) so secrets never\n12\t// enter version control. Both debug AND release builds sign with the user's\n13\t// production keystore so the Firebase-registered SHA-1 always matches.\n14\tval keystoreProps = Properties().apply {\n15\t    val f = rootProject.file(\"local.properties\")\n16\t    if (f.exists()) f.inputStream().use { load(it) }\n17\t}\n18\t\n19\tandroid {\n20\t    namespace = \"com.ultrahacker.englishadventure\"\n21\t    compileSdk {\n22\t        version = release(37)\n23\t    }\n24\t\n25\t    defaultConfig {\n26\t        applicationId = \"com.ultrahacker.englishadventure\"\n27\t        minSdk = 26\n28\t        targetSdk = 37\n29\t        versionCode = 1\n30\t        versionName = \"1.0\"\n31\t\n32\t        testInstrumentationRunner = \"androidx.test.runner.AndroidJUnitRunner\"\n33\t        vectorDrawables {\n34\t            useSupportLibrary = true\n35\t        }\n36\t\n37\t        // Web OAuth client (client_type 3) from app/google-services.json; used by Credential Manager Google sign-in.\n38\t        buildConfigField(\n39\t            \"String\",\n40\t            \"SERVER_CLIENT_ID\",\n41\t            \"\\\"839205332562-9gp65kq5qducpu7athgaks62c5gld3vt.apps.googleusercontent.com\\\"\",\n42\t        )\n43\t        // SHA-256 of the Ultraloader production keystore (see local.properties);\n44\t        // verified at runtime by SecurityGuard.\n45\t        buildConfigField(\n46\t            \"String\",\n47\t            \"EXPECTED_SIGNING_SHA256\",\n48\t            \"\\\"4a204d2b936592dc1b865591e0b07b19042a418d05d957618b40a1ebc3860911\\\"\",\n49\t        )\n50\t        // Production: 1200ms. Lowered in debug to make manual/UI-automator\n51\t        // testing feasible (8 questions in ~6s is still well above the\n52\t        // \"human fast\" floor; the value is consulted by RewardEngine).\n53\t        buildConfigField(\"long\", \"MIN_MS_PER_QUESTION\", \"1200L\")\n54\t    }\n55\t\n56\t    signingConfigs {\n57\t        create(\"appSign\") {\n58\t            val ksPath = keystoreProps.getProperty(\"keystore.path\") ?: \"\"\n59\t            if (ksPath.isNotBlank() && file(ksPath).exists()) {\n60\t                storeFile = file(ksPath)\n61\t                storePassword = keystoreProps.getProperty(\"keystore.password\")\n62\t                keyAlias = keystoreProps.getProperty(\"keystore.alias\")\n63\t                keyPassword = keystoreProps.getProperty(\"keystore.password\")\n64\t            }\n65\t        }\n66\t    }\n67\t\n68\t    buildTypes {\n69\t        debug {\n70\t            isMinifyEnabled = false\n71\t            // Override timing threshold for easier UI-testability.\n72\t            buildConfigField(\"long\", \"MIN_MS_PER_QUESTION\", \"800L\")\n73\t            val appSign = signingConfigs.getByName(\"appSign\")\n74\t            if (appSign.storeFile != null) signingConfig = appSign\n75\t        }\n76\t        release {\n77\t            optimization {\n78\t                enable = true\n79\t            }\n80\t            isMinifyEnabled = true\n81\t            isShrinkResources = true\n82\t            proguardFiles(\n83\t                getDefaultProguardFile(\"proguard-android-optimize.txt\"),\n84\t                \"proguard-rules.pro\"\n85\t            )\n86\t            val appSign = signingConfigs.getByName(\"appSign\")\n87\t            if (appSign.storeFile != null) signingConfig = appSign\n88\t        }\n89\t    }\n90\t    compileOptions {\n91\t        sourceCompatibility = JavaVersion.VERSION_11\n92\t        targetCompatibility = JavaVersion.VERSION_11\n93\t    }\n94\t    buildFeatures {\n95\t        compose = true\n96\t        buildConfig = true\n97\t    }\n98\t}\n99\t\n100\tdependencies {\n101\t    implementation(platform(libs.androidx.compose.bom))\n102\t    implementation(libs.androidx.activity.compose)\n103\t    implementation(libs.androidx.compose.material3)\n104\t    implementation(libs.androidx.compose.material.icons.extended)\n105\t    implementation(libs.androidx.compose.ui)\n106\t    implementation(libs.androidx.compose.ui.graphics)\n107\t    implementation(libs.androidx.compose.ui.tooling.preview)\n108\t    implementation(libs.androidx.core.ktx)\n109\t    implementation(libs.androidx.credentials)\n110\t    implementation(libs.androidx.credentials.play.services.auth)\n111\t    implementation(libs.androidx.datastore.preferences)\n112\t    implementation(libs.androidx.lifecycle.runtime.ktx)\n113\t    implementation(libs.androidx.lifecycle.runtime.compose)\n114\t    implementation(libs.androidx.lifecycle.viewmodel.compose)\n115\t    implementation(libs.androidx.lifecycle.process)\n116\t    implementation(libs.androidx.navigation.compose)\n117\t    implementation(libs.androidx.work.runtime.ktx)\n118\t\n119\t    implementation(platform(libs.firebase.bom))\n120\t    implementation(libs.firebase.analytics)\n121\t    implementation(libs.firebase.appcheck.play.integrity)\n122\t    implementation(libs.firebase.appcheck.debug)\n123\t    implementation(libs.firebase.auth)\n124\t    implementation(libs.firebase.crashlytics)\n125\t    implementation(libs.firebase.config)\n126\t    implementation(libs.firebase.firestore)\n127\t    implementation(libs.firebase.functions)\n128\t\n129\t    implementation(libs.androidx.lifecycle.process)\n130\t    implementation(\"com.google.android.gms:play-services-ads:24.5.0\")\n131\t    implementation(libs.googleid)\n132\t    implementation(libs.play.services.auth)\n133\t    implementation(libs.kotlinx.coroutines.play.services)\n134\t    implementation(libs.kotlinx.serialization.json)\n135\t\n136\t    // Play Billing Library 9.1.0\n137\t    implementation(libs.billing)\n138\t    implementation(libs.billing.ktx)\n139\t\n140\t    testImplementation(libs.junit)\n141\t    androidTestImplementation(platform(libs.androidx.compose.bom))\n142\t    androidTestImplementation(libs.androidx.compose.ui.test.junit4)\n143\t    androidTestImplementation(libs.androidx.espresso.core)\n144\t    androidTestImplementation(libs.androidx.junit)\n145\t    debugImplementation(libs.androidx.compose.ui.test.manifest)\n146\t    debugImplementation(libs.androidx.compose.ui.tooling)\n147\t}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:07.482166200Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_faf7cf378cc2462086436dc1",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/.firebaserc\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:07.388742800Z",
+                "totalTokensCount": 16014,
+                "inputTokensCount": 15846,
+                "outputTokensCount": 168
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_faf7cf378cc2462086436dc1",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "1\t{\n2\t  \"projects\": {\n3\t    \"default\": \"english-adventure-4d5b4\"\n4\t  }\n5\t}\n6"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:07.482166200Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_1a99c920daef44c28cfe5e0a",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/firebase.json\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:07.388742800Z",
+                "totalTokensCount": 16014,
+                "inputTokensCount": 15846,
+                "outputTokensCount": 168
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_1a99c920daef44c28cfe5e0a",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "1\t{\n2\t  \"firestore\": {\n3\t    \"rules\": \"firestore.rules\"\n4\t  },\n5\t  \"functions\": [\n6\t    {\n7\t      \"source\": \"functions\",\n8\t      \"codebase\": \"default\",\n9\t      \"ignore\": [\n10\t        \"node_modules\",\n11\t        \".git\",\n12\t        \"firebase-debug.log\",\n13\t        \"firebase-debug.*.log\"\n14\t      ]\n15\t    }\n16\t  ]\n17\t}\n18"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:07.482166200Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_d8827d7d4d69400dbb5520c1",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "{\"todos\":[{\"activeForm\":\"Exploring project root structure\",\"content\":\"Explore project root structure\",\"status\":\"COMPLETED\"},{\"activeForm\":\"Reading build configuration files\",\"content\":\"Read build configuration files\",\"status\":\"COMPLETED\"},{\"activeForm\":\"Analyzing source code architecture\",\"content\":\"Analyze source code architecture\",\"status\":\"IN_PROGRESS\"},{\"activeForm\":\"Reviewing dependencies and libraries\",\"content\":\"Review dependencies and libraries\",\"status\":\"PENDING\"},{\"activeForm\":\"Providing complete project analysis summary\",\"content\":\"Provide complete project analysis summary\",\"status\":\"PENDING\"}]}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:11.029030300Z",
+                "totalTokensCount": 18169,
+                "inputTokensCount": 17995,
+                "outputTokensCount": 174
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_d8827d7d4d69400dbb5520c1",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "Tool with name 'TodoWrite' failed to parse arguments due to the error: Field 'title' is required for type with serial name 'ee.carlrobert.codegpt.agent.tools.TodoWriteTool.Args', but it was missing"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:11.114894500Z"
+            },
+            "isError": true
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_033d3d8f80324f6eafca0ca1",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "{\"title\":\"Analyze EnglishAdventure project\",\"todos\":[{\"content\":\"Explore project root structure\",\"status\":\"COMPLETED\",\"activeForm\":\"Exploring project root structure\"},{\"content\":\"Read build configuration files\",\"status\":\"COMPLETED\",\"activeForm\":\"Reading build configuration files\"},{\"content\":\"Analyze source code architecture\",\"status\":\"IN_PROGRESS\",\"activeForm\":\"Analyzing source code architecture\"},{\"content\":\"Review dependencies and libraries\",\"status\":\"PENDING\",\"activeForm\":\"Reviewing dependencies and libraries\"},{\"content\":\"Provide complete project analysis summary\",\"status\":\"PENDING\",\"activeForm\":\"Providing complete project analysis summary\"}]}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:16.144769500Z",
+                "totalTokensCount": 18408,
+                "inputTokensCount": 18229,
+                "outputTokensCount": 179
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_033d3d8f80324f6eafca0ca1",
+            "tool": "TodoWrite",
+            "parts": [
+                {
+                    "text": "\"📋 Todo List Updated\\n\\nSummary:\\n  ⏳ Pending: 2\\n  🔄 In Progress: 1\\n  ✅ Completed: 2\\n\\nCurrent Tasks:\\n1. ✅ Explore project root structure\\n2. ✅ Read build configuration files\\n3. 🔄 Analyzing source code architecture\\n4. ⏳ Review dependencies and libraries\\n5. ⏳ Provide complete project analysis summary\\n\""
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:16.234630700Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_f3d5ec07bed84df887122971",
+            "tool": "Bash",
+            "parts": [
+                {
+                    "text": "{\"command\":\"dir /s /b \\\"C:\\\\Users\\\\Kartik tyagi\\\\AndroidStudioProjects\\\\EnglishAdventure\\\\app\\\\src\\\\main\\\\java\\\\com\\\\ultrahacker\\\\englishadventure\\\" 2>nul\",\"description\":\"List all Java/Kotlin source files\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:19.262171800Z",
+                "totalTokensCount": 18604,
+                "inputTokensCount": 18510,
+                "outputTokensCount": 94
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_f3d5ec07bed84df887122971",
+            "tool": "Bash",
+            "parts": [
+                {
+                    "text": "Command: dir /s /b \"C:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\" 2>nul\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\billing\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\di\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\domain\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\EnglishAdventureApp.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\MainActivity.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\billing\\BillingClientWrapper.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\ads\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\analytics\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\network\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\security\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\speech\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\tts\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\util\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\ads\\AdConfig.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\ads\\AdMobManager.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\analytics\\AnalyticsTracker.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\network\\NetworkMonitor.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\security\\SecurityGuard.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\speech\\SpeechRecognitionManager.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\tts\\TextToSpeechManager.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\util\\Lang.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\util\\TimeUtil.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\util\\Tri.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\core\\util\\UiState.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\content\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\model\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\settings\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\content\\ContentValidator.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\model\\ContentModels.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\model\\GameModels.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\model\\UserModels.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\AchievementRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\AdRewardRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\AuthRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\ChallengeRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\ContentRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\FirestoreMappers.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\LeaderboardRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\MistakeRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\ProfileRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\ProgressRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\RepoResult.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\ShopRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\repo\\VocabularyRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\data\\settings\\UserSettingsRepository.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\di\\AppContainer.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\domain\\LeagueTiers.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\domain\\RewardEngine.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\domain\\SpacedRepetition.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\domain\\StarRules.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\domain\\StreakRules.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\domain\\UnlockEngine.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\navigation\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\theme\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\navigation\\AppNavHost.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\navigation\\Routes.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\common\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\daily\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\earnstars\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\games\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\home\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\leaderboard\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\lesson\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\login\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\map\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\nointernet\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\parent\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\profile\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\profilesetup\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\quiz\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\result\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\revision\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\settings\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\shop\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\splash\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\stories\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\vocab\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\world\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\common\\BannerAd.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\common\\Common.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\common\\PlaySubmit.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\daily\\DailyChallengeScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\earnstars\\EarnStarsScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\earnstars\\EarnStarsUiState.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\earnstars\\EarnStarsViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\games\\GamesHubScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\games\\GrammarBattleGame.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\games\\SentenceBuilderGame.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\games\\WordCatcherGame.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\home\\HomeScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\home\\HomeViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\leaderboard\\LeaderboardScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\leaderboard\\LeagueScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\lesson\\LessonScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\lesson\\LessonViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\login\\LoginScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\login\\LoginViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\map\\AdventureMapScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\map\\MapViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\nointernet\\NoInternetScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\parent\\ParentDashboardScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\profile\\AchievementsScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\profile\\ProfileScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\profile\\StatsScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\profilesetup\\ProfileSetupScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\profilesetup\\ProfileSetupViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\quiz\\QuizScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\quiz\\QuizViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\result\\ResultScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\result\\ResultViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\revision\\MyMistakesScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\revision\\RevisionPracticeScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\revision\\RevisionScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\settings\\SettingsScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\shop\\InventoryScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\shop\\ShopScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\shop\\ShopViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\splash\\SplashScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\splash\\SplashViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\stories\\StoriesListScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\stories\\StoryReaderScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\vocab\\VocabularyScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\world\\WorldScreen.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\screens\\world\\WorldViewModel.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\theme\\Color.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\theme\\Theme.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\theme\\Type.kt\nC:\\Users\\Kartik tyagi\\AndroidStudioProjects\\EnglishAdventure\\app\\src\\main\\java\\com\\ultrahacker\\englishadventure\\ui\\theme\\Typography.kt\nExit code: 0"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:19.427714200Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_e3733fee36224fe383f9bc89",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/app/src/main/AndroidManifest.xml\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:22.649781100Z",
+                "totalTokensCount": 24601,
+                "inputTokensCount": 24531,
+                "outputTokensCount": 70
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_e3733fee36224fe383f9bc89",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "1\t<?xml version=\"1.0\" encoding=\"utf-8\"?>\n2\t<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\n3\t    xmlns:tools=\"http://schemas.android.com/tools\">\n4\t\n5\t    <uses-permission android:name=\"android.permission.INTERNET\" />\n6\t    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n7\t    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n8\t    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />\n9\t    <uses-permission android:name=\"android.permission.VIBRATE\" />\n10\t\n11\t    <application\n12\t        android:name=\".EnglishAdventureApp\"\n13\t        android:allowBackup=\"true\"\n14\t        android:dataExtractionRules=\"@xml/data_extraction_rules\"\n15\t        android:fullBackupContent=\"@xml/backup_rules\"\n16\t        android:icon=\"@mipmap/ic_launcher\"\n17\t        android:label=\"@string/app_name\"\n18\t        android:roundIcon=\"@mipmap/ic_launcher_round\"\n19\t        android:supportsRtl=\"true\"\n20\t        android:theme=\"@style/Theme.EnglishAdventure\">\n21\t\n22\t        <!-- AdMob app ID (production). -->\n23\t        <meta-data\n24\t            android:name=\"com.google.android.gmsads.APPLICATION_ID\"\n25\t            android:value=\"ca-app-pub-3901036071374593~6272717074\" />\n26\t\n27\t        <!--\n28\t          Disable the library-provided MobileAdsInitProvider. It reads\n29\t          getApplicationInfo().metaData during attachInfo() and races with the\n30\t          manifest merger on some devices. We initialize MobileAds manually\n31\t          in EnglishAdventureApp.onCreate() instead, which is more reliable.\n32\t        -->\n33\t        <provider\n34\t            android:name=\"com.google.android.gms.ads.MobileAdsInitProvider\"\n35\t            android:authorities=\"${applicationId}.mobileadsinitprovider\"\n36\t            android:exported=\"false\"\n37\t            android:initOrder=\"100\"\n38\t            tools:node=\"remove\" />\n39\t\n40\t        <activity\n41\t            android:name=\".MainActivity\"\n42\t            android:exported=\"true\"\n43\t            android:label=\"@string/app_name\"\n44\t            android:theme=\"@style/Theme.EnglishAdventure\"\n45\t            android:windowSoftInputMode=\"adjustResize\">\n46\t            <intent-filter>\n47\t                <action android:name=\"android.intent.action.MAIN\" />\n48\t\n49\t                <category android:name=\"android.intent.category.LAUNCHER\" />\n50\t            </intent-filter>\n51\t        </activity>\n52\t\n53\t    </application>\n54\t\n55\t</manifest>"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:22.747007200Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_9aa9529316f54417a1382e81",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/app/src/main/java/com/ultrahacker/englishadventure/di/AppContainer.kt\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:26.817553200Z",
+                "totalTokensCount": 25304,
+                "inputTokensCount": 25219,
+                "outputTokensCount": 85
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Result",
+            "id": "call_9aa9529316f54417a1382e81",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "1\tpackage com.ultrahacker.englishadventure.di\n2\t\n3\timport android.content.Context\n4\timport com.google.firebase.firestore.FirebaseFirestore\n5\timport com.ultrahacker.englishadventure.core.analytics.AnalyticsTracker\n6\timport com.ultrahacker.englishadventure.core.network.NetworkMonitor\n7\timport com.ultrahacker.englishadventure.core.security.SecurityGuard\n8\timport com.ultrahacker.englishadventure.core.speech.SpeechRecognitionManager\n9\timport com.ultrahacker.englishadventure.core.tts.TextToSpeechManager\n10\timport com.ultrahacker.englishadventure.data.repo.AchievementRepository\n11\timport com.ultrahacker.englishadventure.data.repo.AuthRepository\n12\timport com.ultrahacker.englishadventure.data.repo.ChallengeRepository\n13\timport com.ultrahacker.englishadventure.data.repo.ContentRepository\n14\timport com.ultrahacker.englishadventure.data.repo.LeaderboardRepository\n15\timport com.ultrahacker.englishadventure.data.repo.MistakeRepository\n16\timport com.ultrahacker.englishadventure.data.repo.ProfileRepository\n17\timport com.ultrahacker.englishadventure.data.repo.ProgressRepository\n18\timport com.ultrahacker.englishadventure.data.repo.ShopRepository\n19\timport com.ultrahacker.englishadventure.data.repo.VocabularyRepository\n20\timport com.ultrahacker.englishadventure.data.repo.AdRewardRepository\n21\timport com.ultrahacker.englishadventure.data.settings.UserSettingsRepository\n22\t\n23\t/**\n24\t * Manual dependency container (no Hilt/KSP by design).\n25\t *\n26\t * All singletons are lazily constructed; the application context is held\n27\t * exactly once here and passed down.\n28\t */\n29\tclass AppContainer(private val appContext: Context) {\n30\t\n31\t    /** Application context — usable wherever a UI Activity is not required. */\n32\t    val applicationContext: Context get() = appContext.applicationContext\n33\t\n34\t    // ---- core ---------------------------------------------------------------\n35\t    val networkMonitor: NetworkMonitor by lazy { NetworkMonitor(appContext) }\n36\t\n37\t    val analyticsTracker: AnalyticsTracker by lazy {\n38\t        AnalyticsTracker(com.google.firebase.analytics.FirebaseAnalytics.getInstance(appContext))\n39\t    }\n40\t\n41\t    val securityGuard: SecurityGuard by lazy { SecurityGuard(appContext, analyticsTracker) }\n42\t\n43\t    /** Fresh TTS instance per consumer (screens must call shutdown on dispose). */\n44\t    fun newTextToSpeechManager(): TextToSpeechManager = TextToSpeechManager(appContext)\n45\t\n46\t    val speechRecognitionManager: SpeechRecognitionManager by lazy {\n47\t        SpeechRecognitionManager(appContext)\n48\t    }\n49\t\n50\t    // ---- settings / content -------------------------------------------------\n51\t    val userSettingsRepository: UserSettingsRepository by lazy {\n52\t        UserSettingsRepository(appContext)\n53\t    }\n54\t\n55\t    val contentRepository: ContentRepository by lazy { ContentRepository(appContext) }\n56\t\n57\t    // ---- auth + data --------------------------------------------------------\n58\t    val authRepository: AuthRepository by lazy { AuthRepository(analyticsTracker) }\n59\t\n60\t    private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }\n61\t\n62\t    val profileRepository: ProfileRepository by lazy { ProfileRepository(firestore) }\n63\t\n64\t    val leaderboardRepository: LeaderboardRepository by lazy { LeaderboardRepository(firestore) }\n65\t\n66\t    val progressRepository: ProgressRepository by lazy {\n67\t        ProgressRepository(firestore, leaderboardRepository)\n68\t    }\n69\t\n70\t    val mistakeRepository: MistakeRepository by lazy { MistakeRepository(firestore) }\n71\t\n72\t    val achievementRepository: AchievementRepository by lazy {\n73\t        AchievementRepository(contentRepository, profileRepository, analyticsTracker)\n74\t    }\n75\t\n76\t    val challengeRepository: ChallengeRepository by lazy {\n77\t        ChallengeRepository(firestore, contentRepository)\n78\t    }\n79\t\n80\t    val shopRepository: ShopRepository by lazy {\n81\t        ShopRepository(firestore, contentRepository, analyticsTracker)\n82\t    }\n83\t\n84\t    val adRewardRepository: AdRewardRepository by lazy { AdRewardRepository() }\n85\t\n86\t    val vocabularyRepository: VocabularyRepository by lazy {\n87\t        VocabularyRepository(firestore, contentRepository)\n88\t    }\n89\t}\n90"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:26.899790700Z"
+            }
+        },
+        {
+            "type": "ai.koog.prompt.message.Message.Tool.Call",
+            "id": "call_f4da6c7149a54697816e8ad7",
+            "tool": "Read",
+            "parts": [
+                {
+                    "text": "{\"file_path\":\"C:/Users/Kartik tyagi/AndroidStudioProjects/EnglishAdventure/app/src/main/java/com/ultrahacker/englishadventure/ui/navigation/Routes.kt\"}"
+                }
+            ],
+            "metaInfo": {
+                "timestamp": "2026-09-10T16:45:31.925903300Z",
+                "totalTokensCount": 26355,
+                "inputTokensCount": 26286,
+                "outputTokensCount": 69
+            }
+        }
+    ],
+    "version": 26
+}

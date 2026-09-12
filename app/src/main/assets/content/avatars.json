@@ -1,0 +1,10 @@
+[
+  {"id":"fox","emoji":"🦊","name":{"en":"Friendly Fox","hi":"मिलनसार लोमड़ी","hinglish":"Friendly Fox - sabka favourite dost, default hero!"}},
+  {"id":"cat","emoji":"🐱","name":{"en":"Clever Cat","hi":"चतुर बिल्ली","hinglish":"Clever Cat - chupchap baithega par sab kuch seekh jayega!"}},
+  {"id":"lion","emoji":"🦁","name":{"en":"Brave Lion","hi":"बहादुर शेर","hinglish":"Brave Lion - himmat ka doosra naam!"}},
+  {"id":"panda","emoji":"🐼","name":{"en":"Chill Panda","hi":"आराम पसंद पांडा","hinglish":"Chill Panda - thoda aaram, full focus!"}},
+  {"id":"rabbit","emoji":"🐰","name":{"en":"Speedy Rabbit","hi":"तेज़ खरगोश","hinglish":"Speedy Rabbit - lessons mein sabse pehla finisher!"}},
+  {"id":"tiger","emoji":"🐯","name":{"en":"Roaring Tiger","hi":"दहाड़ता बाघ","hinglish":"Roaring Tiger - jab ye bolta hai, sab sunte hain!"}},
+  {"id":"penguin","emoji":"🐧","name":{"en":"Cool Penguin","hi":"ठंडा पेंगुइन","hinglish":"Cool Penguin - barf jaisa cool, dil jaisa garam!"}},
+  {"id":"owl","emoji":"🦉","name":{"en":"Wise Owl","hi":"समझदार उल्लू","hinglish":"Wise Owl - raat ko padhta, din mein chamakta hai!"}}
+]

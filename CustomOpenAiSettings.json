@@ -1,0 +1,39 @@
+[
+  {
+    "id": "9f0ef9d6-cee4-4a9b-a780-506a880c595e",
+    "name": "OmniRoute",
+    "template": "OPENAI",
+    "apiKey": "sk-f7774b5308212e30-e4fc5f-e355e295",
+    "contextWindowSize": 200000,
+    "chatCompletionSettings": {
+      "url": "http://localhost:20128/v1/chat/completions",
+      "headers": {
+        "Authorization": "Bearer $CUSTOM_SERVICE_API_KEY",
+        "X-LLM-Application-Tag": "proxyai",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "stream": true,
+        "model": "auto/pro-coding",
+        "max_tokens": 8192
+      }
+    },
+    "codeCompletionSettings": {
+      "codeCompletionsEnabled": true,
+      "parseResponseAsChatCompletions": true,
+      "infillTemplate": "OPENAI",
+      "url": "http://localhost:20128/v1/chat/completions",
+      "headers": {
+        "Authorization": "Bearer $CUSTOM_SERVICE_API_KEY",
+        "X-LLM-Application-Tag": "proxyai",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "stream": true,
+        "model": "auto/best-coding-fast",
+        "temperature": 0.2,
+        "max_tokens": 128
+      }
+    }
+  }
+]

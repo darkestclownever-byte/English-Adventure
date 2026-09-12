@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "839205332562",
+    "project_id": "english-adventure-4d5b4",
+    "storage_bucket": "english-adventure-4d5b4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:839205332562:android:b678b73e4121606d11e18b",
+        "android_client_info": {
+          "package_name": "com.ultrahacker.englishadventure"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "839205332562-7m1josql6gbbcjj2fs693kk1us8lb5bv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ultrahacker.englishadventure",
+            "certificate_hash": "4d2df7ddac12822ba336aa72f4bd24e8d8c50e0d"
+          }
+        },
+        {
+          "client_id": "839205332562-9gp65kq5qducpu7athgaks62c5gld3vt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_pCtwm3h6jcA8cQGKeU2XNWiBRoj6s-g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "839205332562-9gp65kq5qducpu7athgaks62c5gld3vt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

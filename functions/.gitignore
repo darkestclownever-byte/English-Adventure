@@ -1,0 +1,12 @@
+# Compiled JavaScript output
+lib/
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Firebase local artifacts
+.runtimeconfig.json

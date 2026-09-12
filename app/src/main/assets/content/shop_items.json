@@ -1,0 +1,10 @@
+[
+  {"id":"hints_small","name":{"en":"Hint Pack - Small","hi":"हिंट पैक - छोटा","hinglish":"3 hints - chhoti madad, badi jaadu!"},"emoji":"💡","type":"hint_pack","priceStars":25,"grantQty":3},
+  {"id":"hints_medium","name":{"en":"Hint Pack - Medium","hi":"हिंट पैक - मध्यम","hinglish":"7 hints - mushkil sawaalon ka full solution!"},"emoji":"✨","type":"hint_pack","priceStars":50,"grantQty":7},
+  {"id":"hints_mega","name":{"en":"Hint Pack - Mega","hi":"हिंट पैक - मेगा","hinglish":"15 hints - ab koi boss nahi rok sakta!"},"emoji":"🧠","type":"hint_pack","priceStars":90,"grantQty":15},
+  {"id":"avatar_panda","name":{"en":"Panda Avatar","hi":"पांडा अवतार","hinglish":"Panda pehno aur tough quizzes mein bhi cool raho!"},"emoji":"🐼","type":"avatar","priceStars":120,"grantQty":1},
+  {"id":"avatar_unicorn","name":{"en":"Unicorn Avatar","hi":"यूनिकॉर्न अवतार","hinglish":"Unicorn - asli English wizards ke liye magic vibes!"},"emoji":"🦄","type":"avatar","priceStars":200,"grantQty":1},
+  {"id":"avatar_dragon","name":{"en":"Dragon Avatar","hi":"ड्रैगन अवतार","hinglish":"Dragon - bravery ka sabse rare badge, sirf legends ke liye!"},"emoji":"🐉","type":"avatar","priceStars":300,"grantQty":1},
+  {"id":"pet_cat","name":{"en":"Pet Cat","hi":"पालतू बिल्ली","hinglish":"Pet Cat - tum padho, ye paas mein purr purr karega!"},"emoji":"🐱","type":"pet","priceStars":80,"grantQty":1},
+  {"id":"pet_parrot","name":{"en":"Pet Parrot","hi":"पालतू तोता","hinglish":"Pet Parrot - naye words tumhare saath repeat karega, mitthu style!"},"emoji":"🦜","type":"pet","priceStars":150,"grantQty":1}
+]

@@ -1,0 +1,8 @@
+[
+  {"id":"dc_lesson_sprint","type":"complete_lessons","target":3,"rewardXp":100,"rewardStars":10,"title":{"en":"Lesson Sprint","hi":"लेसन स्प्रिंट","hinglish":"Aaj 3 lessons khatam karo - kal wale khud ko bhi peeche chhod do!"}},
+  {"id":"dc_sharp_shooter","type":"score_pct","target":80,"rewardXp":60,"rewardStars":5,"title":{"en":"Sharp Shooter","hi":"तेज़ निशानेबाज़","hinglish":"Kisi bhi test mein 80%+ laao - aim sharp rakho!"}},
+  {"id":"dc_word_collector","type":"learn_words","target":10,"rewardXp":80,"rewardStars":8,"title":{"en":"Word Collector","hi":"शब्द संग्रहकर्ता","hinglish":"10 naye words seekho - khazana badhta jayega!"}},
+  {"id":"dc_play_time","type":"play_game","target":2,"rewardXp":50,"rewardStars":5,"title":{"en":"Game Time","hi":"खेल समय","hinglish":"2 games khelo - seekho aur masti dono!"}},
+  {"id":"dc_first_step","type":"complete_lessons","target":1,"rewardXp":40,"rewardStars":4,"title":{"en":"Daily First Step","hi":"रोज़ का पहला कदम","hinglish":"Bas 1 lesson complete karo - chhote kadam, badi jeet!"}},
+  {"id":"dc_flawless","type":"score_pct","target":100,"rewardXp":120,"rewardStars":12,"title":{"en":"Flawless Victory","hi":"शानदार जीत","hinglish":"100% perfect score aaj - tumse ho sakta hai!"}}
+]
