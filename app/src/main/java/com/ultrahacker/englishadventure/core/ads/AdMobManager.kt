@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *  5. Honor AdMob policy: never auto-click, never force the user, never block
  *     core flow if an ad fails to load.
  *
- * The production App ID is declared in the AndroidManifest; the four ad-unit
+ * The AdMob App ID is declared in the AndroidManifest; Google's test ad-unit
  * IDs live in [AdConfig] (see top of file). Banners are not pre-loaded by this
  * class because they auto-refresh; the screen composable is responsible for
  * building the AdView in its own layout.

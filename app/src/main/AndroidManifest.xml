@@ -19,9 +19,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.EnglishAdventure">
 
-        <!-- AdMob app ID (production). -->
+        <!-- Google's official AdMob test App ID. Replace with your own before release. -->
         <meta-data
-            android:name="com.google.android.gmsads.APPLICATION_ID"
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713" />
 
         <!--

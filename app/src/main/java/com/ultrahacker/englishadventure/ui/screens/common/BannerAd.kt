@@ -14,7 +14,7 @@ import com.ultrahacker.englishadventure.core.ads.AdConfig
 
 /**
  * Inline AdMob banner. Renders a real Google AdView using
- * [AdSize.BANNER] (50dp tall) and the production banner unit id.
+ * [AdSize.BANNER] (50dp tall) and Google's banner test unit id.
  *
  * Notes:
  *  - Banner auto-refreshes inside the AdView; no app-side timer needed.
