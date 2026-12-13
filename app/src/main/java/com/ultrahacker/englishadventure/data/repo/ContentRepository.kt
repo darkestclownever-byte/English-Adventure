@@ -93,8 +93,12 @@ class ContentRepository(private val appContext: Context) {
             .filter { isValid(ContentValidator.validateDailyChallenge(it)) }
             .also { cachedChallenges = it }
 
+    /** All lessons across every world. */
+    fun allLessons(): List<LessonSpec> =
+        worlds().flatMap { worldContent(it.order).lessons }
+
     /** Selectable avatars from assets/content/avatars.json. */
-    fun allLessons(): List<LessonSpec> = worlds().asSequence().flatMap { worldContent(it.order).lessons }.toList()`n`n    fun avatars(): List<AvatarDef> =
+    fun avatars(): List<AvatarDef> =
         cachedAvatars ?: loadList<AvatarDef>("content/avatars.json")
             .also { cachedAvatars = it }
 

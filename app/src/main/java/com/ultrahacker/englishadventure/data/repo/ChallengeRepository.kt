@@ -5,12 +5,12 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.ultrahacker.englishadventure.data.model.DailyChallengeState
 import com.ultrahacker.englishadventure.data.model.DailyChallengeDef
 import com.ultrahacker.englishadventure.domain.StreakRules
-import com.ultrahacker.englishadventure.data.model.LessonSpec
+import com.ultrahacker.englishadventure.core.util.TriText
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
-import java.util.Random
+import kotlin.random.Random
 
 /**
  * Daily challenges: PROCEDURAL generation from curriculum topics.
@@ -63,35 +63,22 @@ class ChallengeRepository(
     )
 
     /** Challenge templates by type. */
-    private sealed interface ChallengeTemplate {
-        data class PracticeTopic(
-            val topicId: String,
-            val target: Int,
-            val xpReward: Int = 100,
-            val starReward: Int = 3,
-        ) : ChallengeTemplate
-
-        data class PerfectScore(
-            val topicId: String,
-            val target: Int = 1,
-            val xpReward: Int = 150,
-            val starReward: Int = 5,
-        ) : ChallengeTemplate
-
-        data class SpeedRound(
-            val topicId: String,
-            val target: Int = 10,
-            val xpReward: Int = 120,
-            val starReward: Int = 4,
-        ) : ChallengeTemplate
-
-        data class VocabularyFocus(
-            val category: String,
-            val target: Int = 15,
-            val xpReward: Int = 80,
-            val starReward: Int = 3,
-        ) : ChallengeTemplate
+    private enum class ChallengeTemplate {
+        PRACTICE_TOPIC,
+        PERFECT_SCORE,
+        SPEED_ROUND,
+        VOCABULARY_FOCUS,
     }
+
+    private data class GeneratedChallenge(
+        val title: TriText,
+        val description: TriText,
+        val target: Int,
+        val xpReward: Int,
+        val starReward: Int,
+        val challengeType: String,
+        val challengeTopicId: String,
+    )
 
     /**
      * Generates today's procedural challenge deterministically from date.
@@ -100,15 +87,10 @@ class ChallengeRepository(
     fun todaysChallenge(nowEpochMs: Long = System.currentTimeMillis()): DailyChallengeDef {
         val date = StreakRules.todayKey(nowEpochMs)
         val seed = date.hashCode().let { if (it == Int.MIN_VALUE) 0 else Math.abs(it) }
-        val random = Random(seed.toLong())
+        val random = Random(seed)
 
         // Pick template type
-        val templates = listOf(
-            ChallengeTemplate.PracticeTopic("", 0),
-            ChallengeTemplate.PerfectScore("", 0),
-            ChallengeTemplate.SpeedRound("", 0),
-            ChallengeTemplate.VocabularyFocus("", 0),
-        )
+        val templates = ChallengeTemplate.entries
         val templateType = templates.random(random)
 
         // Pick topic (or category for vocab)
@@ -116,72 +98,78 @@ class ChallengeRepository(
         val vocabCategories = listOf("animals", "food", "school", "home", "nature", "sports", "travel", "people", "body", "things", "actions", "places")
         val category = vocabCategories.random(random)
 
-        val (title, description, target, xpReward, starReward, challengeType, challengeTopicId) = when (templateType) {
-            is ChallengeTemplate.PracticeTopic -> {
+        val generated = when (templateType) {
+            ChallengeTemplate.PRACTICE_TOPIC -> {
                 val t = topicTitles[topicId] ?: TriText(en = topicId, hi = topicId, hinglish = topicId)
+                val target = 5 + random.nextInt(6)
                 val titleText = TriText(
                     en = "Practice ${t.en}",
                     hi = "${t.hi} का अभ्यास",
-                    hinglish = "${t.hinglish} ka abhyas"
+                    hinglish = "${t.hinglish} ka abhyas",
                 )
                 val descText = TriText(
-                    en = "Complete ${target} ${t.en.toLowerCase()} questions",
-                    hi = "${target} ${t.hi} प्रश्न पूरे करें",
-                    hinglish = "${target} ${t.hinglish} sawal poore karein"
+                    en = "Complete $target ${t.en.lowercase()} questions",
+                    hi = "$target ${t.hi} प्रश्न पूरे करें",
+                    hinglish = "$target ${t.hinglish} sawal poore karein",
                 )
-                titleText to descText to (5 + random.nextInt(6)) to 100 to 3 to "practice" to topicId
+                GeneratedChallenge(titleText, descText, target, 100, 3, "practice", topicId)
             }
-            is ChallengeTemplate.PerfectScore -> {
+
+            ChallengeTemplate.PERFECT_SCORE -> {
                 val t = topicTitles[topicId] ?: TriText(en = topicId, hi = topicId, hinglish = topicId)
                 val titleText = TriText(
                     en = "Perfect ${t.en}",
                     hi = "सही ${t.hi}",
-                    hinglish = "Perfect ${t.hinglish}"
+                    hinglish = "Perfect ${t.hinglish}",
                 )
                 val descText = TriText(
-                    en = "Score 100% on one ${t.en.toLowerCase()} lesson",
+                    en = "Score 100% on one ${t.en.lowercase()} lesson",
                     hi = "एक ${t.hi} पाठ में 100% स्कोर करें",
-                    hinglish = "Ek ${t.hinglish} lesson mein 100% score karein"
+                    hinglish = "Ek ${t.hinglish} lesson mein 100% score karein",
                 )
-                titleText to descText to 1 to 150 to 5 to "perfect" to topicId
+                GeneratedChallenge(titleText, descText, 1, 150, 5, "perfect", topicId)
             }
-            is ChallengeTemplate.SpeedRound -> {
+
+            ChallengeTemplate.SPEED_ROUND -> {
                 val t = topicTitles[topicId] ?: TriText(en = topicId, hi = topicId, hinglish = topicId)
+                val target = 8 + random.nextInt(8)
                 val titleText = TriText(
                     en = "Speed Round: ${t.en}",
                     hi = "स्पीड राउंड: ${t.hi}",
-                    hinglish = "Speed Round: ${t.hinglish}"
+                    hinglish = "Speed Round: ${t.hinglish}",
                 )
                 val descText = TriText(
-                    en = "Answer ${target} ${t.en.toLowerCase()} questions quickly",
-                    hi = "जल्दी से ${target} ${t.hi} प्रश्नों के उत्तर दें",
-                    hinglish = "Jaldi se ${target} ${t.hinglish} sawalon ke jawab dein"
+                    en = "Answer $target ${t.en.lowercase()} questions quickly",
+                    hi = "जल्दी से $target ${t.hi} प्रश्नों के उत्तर दें",
+                    hinglish = "Jaldi se $target ${t.hinglish} sawalon ke jawab dein",
                 )
-                titleText to descText to (8 + random.nextInt(8)) to 120 to 4 to "speed" to topicId
+                GeneratedChallenge(titleText, descText, target, 120, 4, "speed", topicId)
             }
-            is ChallengeTemplate.VocabularyFocus -> {
-                val catTitle = category.capitalize()
+
+            ChallengeTemplate.VOCABULARY_FOCUS -> {
+                val categoryTitle = category.replaceFirstChar { it.titlecase() }
+                val target = 10 + random.nextInt(10)
                 val titleText = TriText(
-                    en = "Vocab: $catTitle",
-                    hi = "शब्दावली: $catTitle",
-                    hinglish = "Vocab: $catTitle"
+                    en = "Vocab: $categoryTitle",
+                    hi = "शब्दावली: $categoryTitle",
+                    hinglish = "Vocab: $categoryTitle",
                 )
                 val descText = TriText(
-                    en = "Learn ${target} new $catTitle words",
-                    hi = "${target} naye $catTitle words seekhein",
-                    hinglish = "${target} naye $catTitle words seekhein"
+                    en = "Learn $target new $categoryTitle words",
+                    hi = "$target naye $categoryTitle words seekhein",
+                    hinglish = "$target naye $categoryTitle words seekhein",
                 )
-                titleText to descText to (10 + random.nextInt(10)) to 80 to 3 to "vocab" to category
+                GeneratedChallenge(titleText, descText, target, 80, 3, "vocab", category)
             }
         }
 
         return DailyChallengeDef(
-            id = "daily_${challengeType}_${challengeTopicId}_$date",
-            title = title,
-            description = description,
-            target = target,
-            xpReward = xpReward,
-            starReward = starReward,
+            id = "daily_${generated.challengeType}_${generated.challengeTopicId}_$date",
+            title = generated.title,
+            description = generated.description,
+            target = generated.target,
+            xpReward = generated.xpReward,
+            starReward = generated.starReward,
         )
     }
 
