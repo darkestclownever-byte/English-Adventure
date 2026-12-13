@@ -5,8 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import com.google.firebase.FirebaseApp
-import com.google.firebase.Firebase
-import com.google.firebase.appcheck.appcheck
+import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -34,7 +33,7 @@ class EnglishAdventureApp : Application() {
         //     Enforcement is toggled in the Firebase console; initializing here
         //     ensures every request carries an App Check token either way.
         val isDebuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        Firebase.appCheck.installAppCheckProviderFactory(
+        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
             if (isDebuggable) {
                 DebugAppCheckProviderFactory.getInstance()
             } else {
