@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -14,11 +15,11 @@ val releaseProps = Properties().apply {
     if (file.exists()) file.inputStream().use { input -> load(input) }
 }
 
-private const val TEST_ADMOB_APP_ID = "ca-app-pub-3940256099942544~3347511713"
-private const val TEST_ADMOB_BANNER_ID = "ca-app-pub-3940256099942544/6300978111"
-private const val TEST_ADMOB_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
-private const val TEST_ADMOB_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
-private const val TEST_ADMOB_REWARDED_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/5354046379"
+private val TEST_ADMOB_APP_ID = "ca-app-pub-3940256099942544~3347511713"
+private val TEST_ADMOB_BANNER_ID = "ca-app-pub-3940256099942544/6300978111"
+private val TEST_ADMOB_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
+private val TEST_ADMOB_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
+private val TEST_ADMOB_REWARDED_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/5354046379"
 
 fun buildConfigString(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
@@ -61,7 +62,7 @@ val releasePrivacyPolicyUrl = releaseProps.getProperty("privacy.policyUrl")?.tri
 val releaseAccountDeletionUrl = releaseProps.getProperty("accountDeletion.url")?.trim().orEmpty()
 
 fun isPublicHttpsUrl(value: String): Boolean = try {
-    val uri = java.net.URI(value)
+    val uri = URI(value)
     uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()
 } catch (_: Exception) {
     false
