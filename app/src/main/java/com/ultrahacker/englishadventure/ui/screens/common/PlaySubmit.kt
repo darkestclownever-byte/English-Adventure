@@ -2,18 +2,17 @@ package com.ultrahacker.englishadventure.ui.screens.common
 
 import android.os.SystemClock
 import com.ultrahacker.englishadventure.core.util.Lang
-import com.ultrahacker.englishadventure.data.model.AttemptKinds
 import com.ultrahacker.englishadventure.data.model.AttemptRequest
 import com.ultrahacker.englishadventure.data.model.RewardResult
 import com.ultrahacker.englishadventure.di.AppContainer
-import kotlinx.coroutines.flow.first
 
 /**
  * Shared submission pipeline for games / stories / revision sessions.
  *
  * Centralises: uid resolution, attempt assembly (with anti-cheat-safe real
- * elapsed time), reward submission, stat bumps, activity-best recording
- * (`game_<id>`/`story_<id>` progress keys) and daily-challenge progress.
+ * elapsed time), reward submission, activity-best recording
+ * (`game_<id>`/`story_<id>` progress keys) and daily-challenge progress. The
+ * callable updates lifetime counters together with the accepted attempt.
  * Every network touch is best-effort: gameplay never crashes on failure.
  */
 suspend fun submitPlayAttempt(
@@ -34,17 +33,6 @@ suspend fun submitPlayAttempt(
         return RewardResult(accepted = false, rejectReason = "not_signed_in")
     }
 
-    var displayName = ""
-    var avatarId = "fox"
-    try {
-        container.profileRepository.observeProfile(uid).first()?.let { profile ->
-            displayName = profile.displayName
-            avatarId = profile.avatarId.ifBlank { "fox" }
-        }
-    } catch (_: Throwable) {
-        // cosmetic-only fields; proceed with defaults
-    }
-
     val attempt = AttemptRequest(
         levelOrItemId = itemId,
         kind = kind,
@@ -61,29 +49,12 @@ suspend fun submitPlayAttempt(
             attempt = attempt,
             isBoss = false,
             prevBest = null,
-            displayName = displayName,
-            avatarId = avatarId,
         )
     } catch (_: Throwable) {
         RewardResult(accepted = false, rejectReason = "sync_failed")
     }
 
     if (reward.accepted) {
-        // Lifetime counters (best-effort).
-        try {
-            when (kind) {
-                AttemptKinds.GAME -> container.profileRepository.bumpStats(
-                    uid = uid,
-                    statDeltas = mapOf("gamesPlayed" to 1),
-                )
-                AttemptKinds.STORY -> container.profileRepository.bumpStats(
-                    uid = uid,
-                    statDeltas = mapOf("storiesCompleted" to 1),
-                )
-                else -> Unit
-            }
-        } catch (_: Throwable) {
-        }
         // Best-score record so hubs can show "Best: N%" chips.
         try {
             container.progressRepository.recordActivityBest(uid, bestKey, scorePct)

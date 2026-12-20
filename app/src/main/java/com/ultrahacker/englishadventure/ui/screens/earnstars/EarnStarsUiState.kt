@@ -9,11 +9,11 @@ data class EarnStarsUiState(
 )
 
 /**
- * Server-confirmed reward receipt returned by `claimAdReward`. The numbers
- * here are the truth that the UI displays.
+ * Server-confirmed reward receipt returned after the AdMob SSV callback.
+ * These are the only reward numbers that the UI may display as earned.
  */
 data class AdRewardReceipt(
     val stars: Int,
     val totalStars: Int,
-    val adEventId: String,
+    val sessionId: String,
 )

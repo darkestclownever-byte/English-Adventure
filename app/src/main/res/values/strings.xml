@@ -1,10 +1,6 @@
 <resources>
     <string name="app_name">English Adventure</string>
 
-    <!-- Notification channels -->
-    <string name="channel_learning_reminders">Learning reminders</string>
-    <string name="channel_learning_reminders_desc">Daily nudges to keep your adventure streak going</string>
-
     <!-- Foundation screens (minimal on-purpose copy) -->
     <string name="splash_tagline">Let\'s learn English!</string>
     <string name="login_title">Welcome, Explorer!</string>

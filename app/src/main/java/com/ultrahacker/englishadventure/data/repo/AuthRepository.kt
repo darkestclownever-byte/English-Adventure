@@ -14,9 +14,11 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.ultrahacker.englishadventure.BuildConfig
 import com.ultrahacker.englishadventure.core.analytics.AnalyticsTracker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -132,11 +134,24 @@ class AuthRepository(private val analytics: AnalyticsTracker) {
     }
 
     /**
-     * Clears locally cached per-user data before account switch/delete.
-     * Firestore server-side data cleanup happens via backend jobs.
+     * Permanently deletes the signed-in account through the authenticated
+     * callable. Server-side cleanup must succeed before local sign-out occurs.
      */
-    fun deleteProfileData(uid: String) {
-        // Phase 1 keeps only in-memory state; nothing else to purge yet.
-        // TODO(phase-2): clear DataStore-scoped per-user keys once introduced.
+    suspend fun deleteAccount(context: Context): RepoResult<Unit> {
+        if (auth.currentUser == null) return RepoResult.error("not_signed_in")
+        return try {
+            FirebaseFunctions.getInstance("us-central1")
+                .getHttpsCallable("deleteUserAccount")
+                .call()
+                .await()
+            signOut(context)
+            RepoResult.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Exception) {
+            Log.e(TAG, "Account deletion request failed", t)
+            FirebaseCrashlytics.getInstance().recordException(t)
+            RepoResult.error("account_deletion_failed")
+        }
     }
 }

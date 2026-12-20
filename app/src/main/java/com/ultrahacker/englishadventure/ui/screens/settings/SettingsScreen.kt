@@ -1,5 +1,7 @@
 package com.ultrahacker.englishadventure.ui.screens.settings
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ultrahacker.englishadventure.BuildConfig
 import com.ultrahacker.englishadventure.core.util.Lang
 import com.ultrahacker.englishadventure.ui.navigation.Routes
 import com.ultrahacker.englishadventure.ui.screens.common.GhostKidButton
@@ -109,6 +112,26 @@ fun SettingsScreen(onNavigate: (route: String) -> Unit, onSignedOut: () -> Unit)
                     onClick = { onNavigate(Routes.PARENT_DASHBOARD) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                if (BuildConfig.PRIVACY_POLICY_URL.isNotBlank() ||
+                    BuildConfig.ACCOUNT_DELETION_URL.isNotBlank()
+                ) {
+                    SectionTitle(str(lang, "🛡️ Privacy & account", "🛡️ गोपनीयता और खाता", "🛡️ Privacy aur account"))
+                    if (BuildConfig.PRIVACY_POLICY_URL.isNotBlank()) {
+                        GhostKidButton(
+                            text = str(lang, "Read Privacy Policy", "Privacy Policy पढ़ें", "Privacy Policy padhein"),
+                            onClick = { openExternalUrl(context, BuildConfig.PRIVACY_POLICY_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (BuildConfig.ACCOUNT_DELETION_URL.isNotBlank()) {
+                        GhostKidButton(
+                            text = str(lang, "Account deletion help", "खाता हटाने की जानकारी", "Account delete karne ki jaankari"),
+                            onClick = { openExternalUrl(context, BuildConfig.ACCOUNT_DELETION_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
 
                 GhostKidButton(
                     text = str(lang, "Sign out 🚪", "साइन आउट 🚪", "Sign out 🚪"),
@@ -206,5 +229,12 @@ private fun ToggleRow(emoji: String, label: String, checked: Boolean, onToggle: 
             Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 10.dp))
             Switch(checked = checked, onCheckedChange = onToggle)
         }
+    }
+}
+
+
+private fun openExternalUrl(context: android.content.Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 }

@@ -66,8 +66,8 @@ class AchievementsViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(AchievementsUiState())
     val state: StateFlow<AchievementsUiState> = _state.asStateFlow()
 
-    /** Guards the one-time auto evaluation per fresh profile snapshot. */
-    private var evaluatedForAchievements: Set<String>? = null
+    /** Guards automatic evaluation until any progress-bearing profile field changes. */
+    private var evaluatedProfile: UserProfile? = null
 
     init {
         viewModelScope.launch {
@@ -95,8 +95,8 @@ class AchievementsViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun evaluateOnOpen() {
         val profile = _state.value.profile ?: return
-        if (evaluatedForAchievements == profile.achievements.toSet()) return
-        evaluatedForAchievements = profile.achievements.toSet()
+        if (evaluatedProfile == profile) return
+        evaluatedProfile = profile
         viewModelScope.launch {
             val unlockedIds = try {
                 container.achievementRepository.unlockNew(profile)
@@ -104,15 +104,6 @@ class AchievementsViewModel(private val container: AppContainer) : ViewModel() {
                 emptyList()
             }
             if (unlockedIds.isNotEmpty()) {
-                // Star rewards are granted by the caller (per AchievementRepository contract).
-                val totalStars = _state.value.defs
-                    .filter { it.id in unlockedIds }
-                    .sumOf { it.starsReward }
-                if (totalStars > 0) {
-                    runCatching {
-                        container.profileRepository.bumpStats(uid = profile.uid, starsDelta = totalStars)
-                    }
-                }
                 _state.value = _state.value.copy(newlyUnlockedIds = unlockedIds)
             }
         }
@@ -130,7 +121,7 @@ private fun achievementValue(def: AchievementDef, profile: UserProfile?): Int {
         "lessons_completed" -> profile.stats.lessonsCompleted
         "streak_days" -> profile.streakCurrent
         "xp_total" -> profile.xpTotal
-        "perfect_tests" -> profile.stats.testsCompleted
+        "perfect_tests" -> profile.stats.perfectTests
         "games_played" -> profile.stats.gamesPlayed
         "stories_completed" -> profile.stats.storiesCompleted
         "vocab_learned" -> profile.stats.vocabLearned

@@ -3,14 +3,14 @@ package com.ultrahacker.englishadventure.data.repo
 import com.google.firebase.functions.FirebaseFunctions
 import com.ultrahacker.englishadventure.data.model.AttemptRequest
 import com.ultrahacker.englishadventure.data.model.RewardResult
+import com.ultrahacker.englishadventure.data.model.StreakInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.decodeFromString
 
 /**
  * Server-authoritative reward submission via Cloud Function [onSubmitAttempt].
- * Falls back to local [ProgressRepository] transaction if the callable is
- * unavailable (offline, not deployed, or RemoteConfig flag disabled).
+ * A null result means the callable failed or returned an unexpected payload;
+ * the caller must not fall back to client-side reward writes.
  */
 class ServerRewardsClient(
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(),
@@ -20,14 +20,13 @@ class ServerRewardsClient(
      * Submits [attempt] to the server-authoritative reward pipeline.
      *
      * @param isBoss whether the level is a boss (affects pass floor + star table).
-     * @param prevBest previous best score pct for the same level (for star upgrade delta).
-     * @return [RewardResult] from server, or null if fallback should be used.
+     * @return [RewardResult] from the direct callable payload, or null if it
+     *  could not be decoded. Server-owned writes are never replaced client-side.
      */
     suspend fun submitAttempt(
         uid: String,
         attempt: AttemptRequest,
         isBoss: Boolean,
-        prevBest: Int?,
     ): RewardResult? = try {
         val data = mapOf(
             "uid" to uid,
@@ -41,13 +40,43 @@ class ServerRewardsClient(
             "isBoss" to isBoss,
         )
         val result = functions.getHttpsCallable("onSubmitAttempt").call(data).await()
-        val payload = result.data as? Map<String, Any?> ?: return null
-
-        @Suppress("UNCHECKED_CAST")
-        val json = Json { ignoreUnknownKeys = true }
-        json.decodeFromString<RewardResult>(payload["result"] as? String ?: "")
-    } catch (e: Exception) {
-        // Network error, function not deployed, or RemoteConfig disabled -> fallback
+        parseRewardResultPayload(result.data)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
         null
     }
+}
+
+/** Parses the direct payload returned by the onSubmitAttempt callable. */
+internal fun parseRewardResultPayload(data: Any?): RewardResult? {
+    val payload = data as? Map<*, *> ?: return null
+    val streakPayload = payload["streak"] as? Map<*, *> ?: return null
+
+    fun intValue(source: Map<*, *>, key: String): Int? =
+        (source[key] as? Number)?.toInt()
+
+    val accepted = payload["accepted"] as? Boolean ?: return null
+    val xpAwarded = intValue(payload, "xpAwarded") ?: return null
+    val starsAwarded = intValue(payload, "starsAwarded") ?: return null
+    val totalXp = intValue(payload, "totalXp") ?: return null
+    val totalStars = intValue(payload, "totalStars") ?: return null
+    val rejectReason = payload["rejectReason"] as? String ?: return null
+    val streak = StreakInfo(
+        current = intValue(streakPayload, "current") ?: return null,
+        longest = intValue(streakPayload, "longest") ?: return null,
+        milestoneHit = intValue(streakPayload, "milestoneHit") ?: return null,
+        milestoneXp = intValue(streakPayload, "milestoneXp") ?: return null,
+        milestoneStars = intValue(streakPayload, "milestoneStars") ?: return null,
+    )
+
+    return RewardResult(
+        xpAwarded = xpAwarded,
+        starsAwarded = starsAwarded,
+        totalXp = totalXp,
+        totalStars = totalStars,
+        streakUpdated = streak,
+        accepted = accepted,
+        rejectReason = rejectReason,
+    )
 }

@@ -33,6 +33,7 @@ data class UserProfile(
 data class UserStats(
     val lessonsCompleted: Int = 0,
     val testsCompleted: Int = 0,
+    val perfectTests: Int = 0,
     val gamesPlayed: Int = 0,
     val storiesCompleted: Int = 0,
     val vocabLearned: Int = 0,

@@ -1,3 +1,4 @@
+// TEST-ONLY PERMISSIVE RULES: never deploy this file to a Firebase project.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

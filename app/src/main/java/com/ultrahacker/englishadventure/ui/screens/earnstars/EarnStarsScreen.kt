@@ -50,10 +50,10 @@ import kotlinx.coroutines.delay
  * "Watch Ad for Stars" screen.
  *
  * UX flow:
- *  1. Idle → kid taps "Watch Ad" button → rewarded interstitial plays.
- *  2. On completion → server call `claimAdReward` → receipt shown with confetti.
- *  3. If the ad is not loaded yet → friendly "try in a moment" copy.
- *  4. On server error → friendly error dialog with retry option.
+ *  1. The app requests a server-issued session, then plays a rewarded interstitial.
+ *  2. A local SDK callback only starts polling; stars appear after SSV confirmation.
+ *  3. If ads are unavailable → friendly loading/unavailable copy.
+ *  4. Verification errors are shown without crediting client-reported rewards.
  *
  * The AdMob button is always visible (never hidden); tapping when no ad is
  * loaded is a no-op that shows the friendly error instead.

@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase Functions parameter files (e.g. project-specific AdMob unit IDs).
+functions/.env*

@@ -189,25 +189,28 @@ class ChallengeRepository(
             awaitClose { registration.remove() }
         }
 
-    /** Increments today's progress by [amount] (clamped to target upstream). */
-    suspend fun incrementDaily(uid: String, amount: Int = 1): RepoResult<Unit> = try {
-        val date = StreakRules.todayKey(System.currentTimeMillis())
-        val target = todaysChallenge()?.target ?: 1
-        firestore.collection(USERS).document(uid)
-            .collection(DAILY).document(date)
-            .set(
-                mapOf(
-                    "date" to date,
-                    "progress" to FieldValue.increment(amount.toLong()),
-                    "target" to target.toLong(),
-                    "claimed" to false,
-                ),
-                com.google.firebase.firestore.SetOptions.merge(),
-            )
-            .await()
-        RepoResult.success(Unit)
-    } catch (t: Throwable) {
-        RepoResult.error("challenge_write_failed")
+    /** Increments today's progress by exactly one activity. */
+    suspend fun incrementDaily(uid: String, amount: Int = 1): RepoResult<Unit> {
+        if (amount != 1) return RepoResult.error("invalid_progress")
+        return try {
+            val date = StreakRules.todayKey(System.currentTimeMillis())
+            val target = todaysChallenge()?.target ?: 1
+            firestore.collection(USERS).document(uid)
+                .collection(DAILY).document(date)
+                .set(
+                    mapOf(
+                        "date" to date,
+                        "progress" to FieldValue.increment(amount.toLong()),
+                        "target" to target.toLong(),
+                        "claimed" to false,
+                    ),
+                    com.google.firebase.firestore.SetOptions.merge(),
+                )
+                .await()
+            RepoResult.success(Unit)
+        } catch (_: Throwable) {
+            RepoResult.error("challenge_write_failed")
+        }
     }
 
     private companion object {

@@ -1,5 +1,6 @@
 package com.ultrahacker.englishadventure.ui.screens.parent
 
+import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -17,10 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,6 +82,8 @@ data class ParentUiState(
     // Dashboard payload.
     val childProfile: UserProfile? = null,
     val mastery: Map<String, TopicMastery> = emptyMap(),
+    val deletingAccount: Boolean = false,
+    val deleteErrorCause: String? = null,
 )
 
 class ParentDashboardViewModel(private val container: AppContainer) : ViewModel() {
@@ -196,27 +199,36 @@ class ParentDashboardViewModel(private val container: AppContainer) : ViewModel(
         }
     }
 
-    fun setDailyGoal(minutes: Int) {
+    fun deleteAccount(context: Context, onDeleted: () -> Unit) {
+        if (_state.value.deletingAccount) return
         viewModelScope.launch {
-            runCatching { container.userSettingsRepository.setDailyGoalMin(minutes) }
+            _state.value = _state.value.copy(deletingAccount = true, deleteErrorCause = null)
+            when (val result = container.authRepository.deleteAccount(context)) {
+                is com.ultrahacker.englishadventure.data.repo.RepoResult.Success -> {
+                    runCatching { container.userSettingsRepository.clearAll() }
+                    onDeleted()
+                }
+                is com.ultrahacker.englishadventure.data.repo.RepoResult.Error -> {
+                    _state.value = _state.value.copy(
+                        deletingAccount = false,
+                        deleteErrorCause = result.cause,
+                    )
+                }
+            }
         }
     }
 
-    fun setNotifyReminders(enabled: Boolean) {
-        viewModelScope.launch {
-            runCatching { container.userSettingsRepository.setNotifyReminders(enabled) }
-        }
-    }
 }
 
 /** PIN-gated, read-only parent dashboard with gentle controls. */
 @Composable
-fun ParentDashboardScreen(onBack: () -> Unit) {
+fun ParentDashboardScreen(onBack: () -> Unit, onAccountDeleted: () -> Unit) {
     val container = appContainer()
     val viewModel: ParentDashboardViewModel = screenViewModel { ParentDashboardViewModel(container) }
     val state by viewModel.state.collectAsState()
     val settings = collectSettings()
     val lang = settings.lang
+    val context = LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         KidTopBar(
@@ -251,11 +263,8 @@ fun ParentDashboardScreen(onBack: () -> Unit) {
             else -> DashboardContent(
                 state = state,
                 lang = lang,
-                dailyGoalMin = settings.dailyGoalMin,
-                notifyReminders = settings.notifyReminders,
-                onDailyGoal = viewModel::setDailyGoal,
-                onNotify = viewModel::setNotifyReminders,
                 onChangePin = viewModel::changePin,
+                onDeleteAccount = { viewModel.deleteAccount(context, onAccountDeleted) },
             )
         }
     }
@@ -457,18 +466,15 @@ private fun NumPad(onDigit: (Char) -> Unit, onBackspace: () -> Unit) {
 private fun DashboardContent(
     state: ParentUiState,
     lang: Lang,
-    dailyGoalMin: Int,
-    notifyReminders: Boolean,
-    onDailyGoal: (Int) -> Unit,
-    onNotify: (Boolean) -> Unit,
     onChangePin: () -> Unit,
+    onDeleteAccount: () -> Unit,
 ) {
     val container = appContainer()
     val avatarDefs = remember { container.contentRepository.avatars() }
     val achievementDefs = remember { try { container.contentRepository.achievements() } catch (_: Throwable) { emptyList() } }
     val child = state.childProfile
     val stats = child?.stats
-    var sliderValue by remember(dailyGoalMin) { mutableStateOf(dailyGoalMin.toFloat()) }
+    var confirmDeleteAccount by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -596,32 +602,24 @@ private fun DashboardContent(
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(str(lang, "🛠️ Controls", "🛠️ नियंत्रण", "🛠️ Controls"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 
-                Column {
-                    Text(
-                        text = str(lang, "Daily goal: ${sliderValue.toInt()} minutes", "दैनिक लक्ष्य: ${sliderValue.toInt()} मिनट", "Daily goal: ${sliderValue.toInt()} minute"),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    val animatedSlider by animateFloatAsState(targetValue = sliderValue, label = "goal")
-                    Slider(
-                        value = animatedSlider,
-                        onValueChange = { sliderValue = it },
-                        onValueChangeFinished = { onDailyGoal(sliderValue.toInt()) },
-                        valueRange = 10f..60f,
-                        steps = 9,
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = str(lang, "Learning reminders 🔔", "सीखने के रिमाइंडर 🔔", "Seekhne ke reminders 🔔"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(checked = notifyReminders, onCheckedChange = onNotify)
-                }
-                // TODO(phase-4): wire this preference into WorkManager periodic reminders.
-
                 GhostKidButton(text = str(lang, "Change PIN 🔁", "PIN बदलें 🔁", "PIN badlein 🔁"), onClick = onChangePin, modifier = Modifier.fillMaxWidth())
+                if (state.deleteErrorCause != null) {
+                    Text(
+                        text = str(lang, "Account deletion failed. Check your connection and try again.", "खाता हट नहीं सका। इंटरनेट जाँचकर फिर कोशिश करें।", "Account delete nahi hua. Connection check karke try karein."),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                GhostKidButton(
+                    text = if (state.deletingAccount) {
+                        str(lang, "Deleting account…", "खाता हट रहा है…", "Account delete ho raha hai…")
+                    } else {
+                        str(lang, "Delete account permanently", "खाता हमेशा के लिए हटाएँ", "Account hamesha ke liye delete karein")
+                    },
+                    onClick = { confirmDeleteAccount = true },
+                    enabled = !state.deletingAccount,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
@@ -630,15 +628,53 @@ private fun DashboardContent(
             Text(
                 text = str(
                     lang,
-                    "🛡️ Child-safe: no personal data leaves this device except basic Firebase account info.",
-                    "🛡️ चाइल्ड-सेफ़: कोई भी निजी डेटा डिवाइस से बाहर नहीं जाता, सिवाय Firebase खाते की बुनियादी जानकारी के।",
-                    "🛡️ Child-safe: koi personal data device se bahar nahi jaata, sirf Firebase account basics.",
+                    "Progress is synced with Firebase. Your display name, avatar and weekly XP may appear on the leaderboard. See Privacy Policy in Settings.",
+                    "प्रगति Firebase के साथ sync होती है। नाम, avatar और साप्ताहिक XP leaderboard पर दिख सकते हैं। Settings में Privacy Policy देखें।",
+                    "Progress Firebase ke saath sync hoti hai. Display name, avatar aur weekly XP leaderboard par dikh sakte hain. Settings mein Privacy Policy dekhein.",
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.fillMaxWidth().padding(14.dp),
             )
         }
         Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    if (confirmDeleteAccount) {
+        AlertDialog(
+            onDismissRequest = { if (!state.deletingAccount) confirmDeleteAccount = false },
+            title = {
+                Text(str(lang, "Delete this account?", "यह खाता हटाएँ?", "Yeh account delete karein?"))
+            },
+            text = {
+                Text(
+                    str(
+                        lang,
+                        "This permanently deletes the signed-in account and its learning data. This cannot be undone.",
+                        "इससे साइन-इन खाता और उसका learning data हमेशा के लिए मिट जाएगा। इसे वापस नहीं किया जा सकता।",
+                        "Isse signed-in account aur learning data hamesha ke liye delete hoga. Yeh undo nahi ho sakta.",
+                    ),
+                )
+            },
+            confirmButton = {
+                KidButton(
+                    text = if (state.deletingAccount) {
+                        str(lang, "Deleting…", "हट रहा है…", "Delete ho raha hai…")
+                    } else {
+                        str(lang, "Delete permanently", "हमेशा के लिए हटाएँ", "Permanently delete karein")
+                    },
+                    onClick = onDeleteAccount,
+                    enabled = !state.deletingAccount,
+                    containerColor = KidPalette.WrongRed,
+                )
+            },
+            dismissButton = {
+                GhostKidButton(
+                    text = str(lang, "Cancel", "रद्द करें", "Cancel"),
+                    onClick = { confirmDeleteAccount = false },
+                    enabled = !state.deletingAccount,
+                )
+            },
+        )
     }
 }
 

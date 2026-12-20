@@ -12,6 +12,7 @@ import com.ultrahacker.englishadventure.data.model.QuestionSpec
 import com.ultrahacker.englishadventure.data.model.RewardResult
 import com.ultrahacker.englishadventure.di.AppContainer
 import com.ultrahacker.englishadventure.ui.screens.common.str
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,6 +65,8 @@ class QuizViewModel(
 
     /** Anti-cheat floor anchor (RewardEngine enforces min ms per question). */
     private var startedElapsedMs: Long = 0L
+    /** Stable IDs make a retried callable request free of duplicate charges. */
+    private val hintRequestIds = mutableMapOf<String, String>()
 
     init {
         viewModelScope.launch {
@@ -154,17 +157,26 @@ class QuizViewModel(
     }
 
     /**
-     * Unlocks hint tier [tierIndex] (0-based) for [question]; tier costs are
-     * [5, 10, 20] stars, charged atomically via bumpStats.
+     * Unlocks hint tier [tierIndex] (0-based) for [question]; the server applies
+     * the fixed [5, 10, 20] star prices and deduplicates retries.
      */
     fun revealHint(question: QuestionSpec, tierIndex: Int) {
-        val cost = HINT_COSTS.getOrElse(tierIndex) { HINT_COSTS.last() }
+        if (tierIndex !in HINT_COSTS.indices) return
+        val cost = HINT_COSTS[tierIndex]
         val current = _state.value
-        if (current.stars < cost || current.hintRevealed[question.id] != tierIndex) return
+        if (current.stars < cost || (current.hintRevealed[question.id] ?: 0) != tierIndex) return
         val uid = uidOrNull() ?: return
+        val requestKey = "$itemId:${question.id}:$tierIndex"
+        val requestId = hintRequestIds.getOrPut(requestKey) { UUID.randomUUID().toString() }
         viewModelScope.launch {
             val result = try {
-                container.profileRepository.bumpStats(uid = uid, starsDelta = -cost)
+                container.profileRepository.spendHintStars(
+                    uid = uid,
+                    requestId = requestId,
+                    tierIndex = tierIndex,
+                    levelId = itemId,
+                    questionId = question.id,
+                )
             } catch (_: Throwable) {
                 null
             }
@@ -211,18 +223,9 @@ class QuizViewModel(
         viewModelScope.launch {
             _state.value = _state.value.copy(submitting = true)
             var prevBest: Int? = null
-            var displayName = ""
-            var avatarId = "fox"
             try {
                 prevBest = container.progressRepository.observeProgress(uid)
                     .first()[lesson.id]?.bestScorePct
-            } catch (_: Throwable) {
-            }
-            try {
-                container.profileRepository.observeProfile(uid).first()?.let {
-                    displayName = it.displayName
-                    avatarId = it.avatarId.ifBlank { "fox" }
-                }
             } catch (_: Throwable) {
             }
             Log.i("QuizVM", "[SUBMIT] Starting submission: itemId=$itemId kind=level scorePct=$scorePct correct=${_state.value.correctCount} total=$total durationMs=${SystemClock.elapsedRealtime() - startedElapsedMs}")
@@ -232,8 +235,6 @@ class QuizViewModel(
                     attempt = attempt,
                     isBoss = isBoss,
                     prevBest = prevBest,
-                    displayName = displayName,
-                    avatarId = avatarId,
                 )
                 Log.i("QuizVM", "[SUBMIT] Result: accepted=${result.accepted} rejectReason=${result.rejectReason} xpAwarded=${result.xpAwarded} starsAwarded=${result.starsAwarded}")
                 result

@@ -39,6 +39,7 @@ internal object FirestoreMappers {
             stats = UserStats(
                 lessonsCompleted = intOf(anyAsLong(statsMap["lessonsCompleted"])),
                 testsCompleted = intOf(anyAsLong(statsMap["testsCompleted"])),
+                perfectTests = intOf(anyAsLong(statsMap["perfectTests"])),
                 gamesPlayed = intOf(anyAsLong(statsMap["gamesPlayed"])),
                 storiesCompleted = intOf(anyAsLong(statsMap["storiesCompleted"])),
                 vocabLearned = intOf(anyAsLong(statsMap["vocabLearned"])),

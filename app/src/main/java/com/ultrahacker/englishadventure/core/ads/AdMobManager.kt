@@ -17,8 +17,10 @@ import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.appopen.AppOpenAd
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.gms.ads.rewarded.ServerSideVerificationOptions
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback
+import com.ultrahacker.englishadventure.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,17 +30,15 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * Responsibilities:
  *  1. Initialize Mobile Ads SDK once at process start.
- *  2. Cache & display four formats: banner (caller builds the view), interstitial,
- *     app open, rewarded interstitial.
+ *  2. Cache & display banner, interstitial, app-open, and optionally rewarded ads.
+ *     Rewarded payouts are credited only after the backend validates AdMob SSV.
  *  3. Be safe across configuration changes, Activity destruction, and re-entry.
  *  4. Surface ad lifecycle (loaded/loading/failed) to the UI through a StateFlow.
  *  5. Honor AdMob policy: never auto-click, never force the user, never block
  *     core flow if an ad fails to load.
  *
- * The AdMob App ID is declared in the AndroidManifest; Google's test ad-unit
- * IDs live in [AdConfig] (see top of file). Banners are not pre-loaded by this
- * class because they auto-refresh; the screen composable is responsible for
- * building the AdView in its own layout.
+ * The App ID and variant-specific unit IDs are injected by Gradle. Banners
+ * auto-refresh; the screen composable builds the AdView in its own layout.
  */
 class AdMobManager private constructor(private val app: Application) :
     DefaultLifecycleObserver {
@@ -54,6 +54,7 @@ class AdMobManager private constructor(private val app: Application) :
     private var isLoadingInterstitial = false
     private var currentRewarded: RewardedInterstitialAd? = null
     private var isLoadingRewarded = false
+    private var isRewardedShowing = false
 
     init {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
@@ -65,7 +66,10 @@ class AdMobManager private constructor(private val app: Application) :
 
     /** Called from [com.ultrahacker.englishadventure.EnglishAdventureApp.onCreate]. */
     fun initialize() {
-        if (initialized) return
+        if (initialized || !BuildConfig.ADMOB_ENABLED) {
+            if (!BuildConfig.ADMOB_ENABLED) Log.i(TAG, "Ads disabled for this build.")
+            return
+        }
         initialized = true
         val rc = RequestConfiguration.Builder()
             .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
@@ -74,8 +78,8 @@ class AdMobManager private constructor(private val app: Application) :
         MobileAds.setRequestConfiguration(rc)
         MobileAds.initialize(app) { sdkStatus ->
             Log.i(TAG, "MobileAds initialized. status=$sdkStatus")
-            // Pre-fetch a rewarded + interstitial so the first tap is responsive.
-            preloadRewarded()
+            // The build variant must opt in only after the server SSV endpoint is configured.
+            if (BuildConfig.ADMOB_REWARDED_ENABLED) preloadRewarded()
             preloadInterstitial()
         }
         // Best-effort: pre-fetch an app-open ad so the first foreground is fast.
@@ -92,12 +96,12 @@ class AdMobManager private constructor(private val app: Application) :
     // -------------------------------------------------------------------------
 
     private fun loadAppOpen() {
-        if (isLoadingAppOpen || appOpenAd != null) return
+        if (!BuildConfig.ADMOB_ENABLED || isLoadingAppOpen || appOpenAd != null) return
         isLoadingAppOpen = true
         val request = AdRequest.Builder().build()
         AppOpenAd.load(
             app,
-            AdConfig.APP_OPEN_ID,
+            BuildConfig.ADMOB_APP_OPEN_ID,
             request,
             object : AppOpenAd.AppOpenAdLoadCallback() {
                 override fun onAdLoaded(loadedAd: AppOpenAd) {
@@ -145,12 +149,12 @@ class AdMobManager private constructor(private val app: Application) :
     // -------------------------------------------------------------------------
 
     private fun preloadInterstitial() {
-        if (isLoadingInterstitial || currentInterstitial != null) return
+        if (!BuildConfig.ADMOB_ENABLED || isLoadingInterstitial || currentInterstitial != null) return
         isLoadingInterstitial = true
         val request = AdRequest.Builder().build()
         InterstitialAd.load(
             app,
-            AdConfig.INTERSTITIAL_ID,
+            BuildConfig.ADMOB_INTERSTITIAL_ID,
             request,
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
@@ -173,6 +177,7 @@ class AdMobManager private constructor(private val app: Application) :
      * that has a natural transition point. Returns true if shown.
      */
     fun showInterstitial(activity: Activity?): Boolean {
+        if (!BuildConfig.ADMOB_ENABLED) return false
         val ad = currentInterstitial ?: run {
             preloadInterstitial()
             return false
@@ -201,12 +206,14 @@ class AdMobManager private constructor(private val app: Application) :
     // -------------------------------------------------------------------------
 
     private fun preloadRewarded() {
-        if (isLoadingRewarded || currentRewarded != null) return
+        if (!BuildConfig.ADMOB_ENABLED || !BuildConfig.ADMOB_REWARDED_ENABLED ||
+            isLoadingRewarded || currentRewarded != null
+        ) return
         isLoadingRewarded = true
         val request = AdRequest.Builder().build()
         RewardedInterstitialAd.load(
             app,
-            AdConfig.REWARDED_INTERSTITIAL_ID,
+            BuildConfig.ADMOB_REWARDED_INTERSTITIAL_ID,
             request,
             object : RewardedInterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedInterstitialAd) {
@@ -225,50 +232,103 @@ class AdMobManager private constructor(private val app: Application) :
     }
 
     /**
-     * Shows the rewarded interstitial when loaded. Calls [onReward] only after
-     * the user actually watches the ad to completion. Calls [onFailure] if the
-     * ad is not loaded, the activity is gone, or the ad itself errors.
+     * Shows a rewarded interstitial with SSV user/custom data attached. The SDK
+     * reward callback only signals the caller to poll the backend; it never
+     * grants in-app currency. Dismissal without an SDK reward is a failure.
      */
     fun showRewarded(
         activity: Activity?,
+        userId: String,
+        customData: String,
         onReward: () -> Unit,
         onFailure: (cause: String) -> Unit,
     ) {
+        if (!BuildConfig.ADMOB_ENABLED || !BuildConfig.ADMOB_REWARDED_ENABLED) {
+            onFailure("rewarded_ads_disabled")
+            return
+        }
+        if (userId.isBlank() || customData.isBlank()) {
+            onFailure("invalid_reward_session")
+            return
+        }
+        if (isRewardedShowing) {
+            onFailure("already_showing")
+            return
+        }
         val ad = currentRewarded
         if (ad == null) {
             preloadRewarded()
             onFailure("not_loaded")
             return
         }
-        val act = activity ?: run {
+        val act = activity
+        if (act == null || act.isFinishing || act.isDestroyed) {
             onFailure("no_activity")
             return
         }
+
+        val verificationOptions = try {
+            ServerSideVerificationOptions.Builder()
+                .setUserId(userId)
+                .setCustomData(customData)
+                .build()
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not prepare rewarded SSV options: ${error.message}")
+            onFailure("ssv_setup_failed")
+            return
+        }
+        try {
+            ad.setServerSideVerificationOptions(verificationOptions)
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not attach rewarded SSV options: ${error.message}")
+            onFailure("ssv_setup_failed")
+            return
+        }
+        isRewardedShowing = true
+        var sdkReportedReward = false
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
+                isRewardedShowing = false
                 currentRewarded = null
                 _state.value = _state.value.copy(rewardedLoaded = false)
                 preloadRewarded()
+                if (!sdkReportedReward) onFailure("not_rewarded")
             }
 
             override fun onAdFailedToShowFullScreenContent(adError: AdError) {
                 Log.w(TAG, "Rewarded show failed: ${adError.message}")
+                isRewardedShowing = false
                 currentRewarded = null
                 _state.value = _state.value.copy(rewardedLoaded = false)
                 preloadRewarded()
                 onFailure("show_failed")
             }
         }
-        ad.show(
-            act,
-            OnUserEarnedRewardListener { _ ->
-                onReward()
-            },
-        )
+        try {
+            ad.show(
+                act,
+                OnUserEarnedRewardListener { _ ->
+                    if (!sdkReportedReward) {
+                        sdkReportedReward = true
+                        // This SDK callback only starts a status poll. It does not
+                        // credit stars; the app waits for the signed SSV callback.
+                        onReward()
+                    }
+                },
+            )
+        } catch (error: Exception) {
+            Log.w(TAG, "Rewarded show failed: ${error.message}")
+            isRewardedShowing = false
+            currentRewarded = null
+            _state.value = _state.value.copy(rewardedLoaded = false)
+            preloadRewarded()
+            onFailure("show_failed")
+        }
     }
 
     /** True when a rewarded ad is ready to show. UI can gate the button on this. */
-    fun isRewardedReady(): Boolean = currentRewarded != null
+    fun isRewardedReady(): Boolean =
+        BuildConfig.ADMOB_ENABLED && BuildConfig.ADMOB_REWARDED_ENABLED && currentRewarded != null
 
     /** Currently only consumed by tests/screens. */
     @Suppress("unused")

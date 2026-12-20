@@ -16,10 +16,13 @@ import kotlinx.coroutines.tasks.await
 /**
  * Firestore-backed player profile store (`users/{uid}`).
  *
- * All numeric mutations go through [FieldValue.increment] to stay atomic and
- * offline-tolerant.
+ * Core economy counters and achievement claims are server-owned. Client writes
+ * are limited to profile preferences and per-user, non-economy learning data.
  */
-class ProfileRepository(private val firestore: FirebaseFirestore) {
+class ProfileRepository(
+    private val firestore: FirebaseFirestore,
+    private val serverEconomyClient: ServerEconomyClient,
+) {
 
     /** Live profile stream; emits null while the profile doc is missing. */
     fun observeProfile(uid: String): Flow<UserProfile?> = callbackFlow {
@@ -47,8 +50,8 @@ class ProfileRepository(private val firestore: FirebaseFirestore) {
     }
 
     /**
-     * Creates `users/{uid}` when missing; returns the ensured profile.
-     * Uses a transaction so a double-launch cannot duplicate onboarding.
+     * Creates `users/{uid}` when missing; returns the ensured profile. Creation
+     * Rules force all server-owned counters and achievement claims to start empty.
      */
     suspend fun ensureProfile(
         user: FirebaseUser,
@@ -84,6 +87,16 @@ class ProfileRepository(private val firestore: FirebaseFirestore) {
                     "lastActiveDay" to "",
                     "league" to DEFAULT_LEAGUE,
                     "achievements" to emptyList<String>(),
+                    "stats" to mapOf(
+                        "lessonsCompleted" to 0,
+                        "testsCompleted" to 0,
+                        "perfectTests" to 0,
+                        "gamesPlayed" to 0,
+                        "storiesCompleted" to 0,
+                        "vocabLearned" to 0,
+                        "avgScorePct" to 0,
+                        "timeSpentMin" to 0,
+                    ),
                     "lang" to lang.name,
                     "createdAt" to FieldValue.serverTimestamp(),
                 ),
@@ -117,95 +130,41 @@ class ProfileRepository(private val firestore: FirebaseFirestore) {
         RepoResult.error("profile_update_failed")
     }
 
-    /**
-     * Idempotently appends [achievementId] to users/{uid}.achievements using
-     * arrayUnion.
-     */
-    suspend fun addAchievement(uid: String, achievementId: String): RepoResult<Unit> = try {
-        firestore.collection(USERS).document(uid)
-            .update("achievements", FieldValue.arrayUnion(achievementId))
-            .await()
-        RepoResult.success(Unit)
-    } catch (t: Throwable) {
-        RepoResult.error("achievement_write_failed")
-    }
+    /** Claims an achievement only after the server verifies its milestone. */
+    suspend fun addAchievement(uid: String, achievementId: String): RepoResult<Unit> =
+        serverEconomyClient.claimAchievementReward(uid, achievementId)
 
-    /**
-     * Atomically bumps stat counters + xp/stars deltas.
-     *
-     * @param statDeltas field names inside `stats` mapped to increments
-     *  (e.g. "gamesPlayed" to +1).
-     */
-    suspend fun bumpStats(
+    /** Deducts the server-catalog price for a hint tier, idempotently. */
+    suspend fun spendHintStars(
         uid: String,
-        statDeltas: Map<String, Int> = emptyMap(),
-        xpDelta: Int = 0,
-        starsDelta: Int = 0,
-    ): RepoResult<Unit> = try {
-        val updates = buildMap<String, Any> {
-            statDeltas.forEach { (field, delta) -> put("stats.$field", FieldValue.increment(delta.toLong())) }
-            if (xpDelta != 0) put("xpTotal", FieldValue.increment(xpDelta.toLong()))
-            if (starsDelta != 0) put("stars", FieldValue.increment(starsDelta.toLong()))
-        }
-        if (updates.isNotEmpty()) {
-            firestore.collection(USERS).document(uid).update(updates).await()
-        }
-        RepoResult.success(Unit)
-    } catch (t: Throwable) {
-        RepoResult.error("stats_update_failed")
-    }
+        requestId: String,
+        tierIndex: Int,
+        levelId: String,
+        questionId: String,
+    ): RepoResult<Unit> = serverEconomyClient.spendHintStars(
+        uid = uid,
+        requestId = requestId,
+        tierIndex = tierIndex,
+        levelId = levelId,
+        questionId = questionId,
+    )
 
     /**
-     * Claims today's daily reward exactly once via transaction guard.
+     * Claims today's daily reward exactly once via the server transaction.
      *
-     * @return new balance-bearing state, or Error("already_claimed").
+     * @return the server-confirmed claimed state, or a coarse claim failure.
      */
     suspend fun claimDaily(
         uid: String,
         challengeState: DailyChallengeState,
         xpReward: Int,
         starReward: Int,
-    ): RepoResult<DailyChallengeState> = try {
-        val resultState = firestore.runTransaction { tx ->
-            val dailyRef = firestore.collection(USERS).document(uid)
-                .collection(DAILY).document(challengeState.date)
-            val existing = tx.get(dailyRef)
-            val alreadyClaimed = existing.getBoolean("claimed") ?: false
-            if (alreadyClaimed) return@runTransaction null
-
-            tx.set(
-                dailyRef,
-                mapOf(
-                    "date" to challengeState.date,
-                    "progress" to challengeState.progress.toLong(),
-                    "target" to challengeState.target.toLong(),
-                    "claimed" to true,
-                ),
-            )
-            val userRef = firestore.collection(USERS).document(uid)
-            tx.update(
-                userRef,
-                mapOf(
-                    "xpTotal" to FieldValue.increment(xpReward.toLong()),
-                    "stars" to FieldValue.increment(starReward.toLong()),
-                ),
-            )
-            DailyChallengeState(
-                date = challengeState.date,
-                progress = challengeState.progress,
-                target = challengeState.target,
-                claimed = true,
-            )
-        }.await()
-
-        if (resultState == null) {
-            RepoResult.error("already_claimed")
-        } else {
-            RepoResult.success(resultState)
-        }
-    } catch (t: Throwable) {
-        RepoResult.error("claim_failed")
-    }
+    ): RepoResult<DailyChallengeState> = serverEconomyClient.claimDailyReward(
+        uid = uid,
+        state = challengeState,
+        xpReward = xpReward,
+        starReward = starReward,
+    )
 
     /** Reads the raw daily doc for [date]; null when absent. */
     suspend fun dailyState(uid: String, date: String): DailyChallengeState =
