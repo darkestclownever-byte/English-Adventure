@@ -10,11 +10,12 @@ import androidx.compose.ui.unit.dp
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
+import com.ultrahacker.englishadventure.BuildConfig
 import com.ultrahacker.englishadventure.core.ads.AdConfig
 
 /**
- * Inline AdMob banner. Renders a real Google AdView using
- * [AdSize.BANNER] (50dp tall) and Google's banner test unit id.
+ * Inline AdMob banner. Renders a variant-configured Google AdView using
+ * [AdSize.BANNER] (50dp tall); release builds omit it when IDs are unset.
  *
  * Notes:
  *  - Banner auto-refreshes inside the AdView; no app-side timer needed.
@@ -25,6 +26,7 @@ import com.ultrahacker.englishadventure.core.ads.AdConfig
  */
 @Composable
 fun BannerAd(modifier: Modifier = Modifier) {
+    if (!BuildConfig.ADMOB_ENABLED || AdConfig.BANNER_ID.isBlank()) return
     AndroidView(
         modifier = modifier
             .fillMaxWidth()

@@ -1,6 +1,5 @@
 package com.ultrahacker.englishadventure.data.repo
 
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.ultrahacker.englishadventure.data.model.VocabularyWord
 import kotlinx.coroutines.channels.awaitClose
@@ -15,44 +14,23 @@ import kotlinx.coroutines.tasks.await
 class VocabularyRepository(
     private val firestore: FirebaseFirestore,
     private val contentRepository: ContentRepository,
+    private val serverEconomyClient: ServerEconomyClient,
 ) {
 
     /** Merged, validated vocabulary pack. */
     fun packs(): List<VocabularyWord> = contentRepository.vocabulary()
 
-    /** Marks words learned + bumps stats.vocabLearned by the NEW count only. */
+    /** Marks catalog words learned and updates the lifetime count on the server. */
     suspend fun markLearned(uid: String, wordIds: List<String>): RepoResult<Int> {
+        if (wordIds.isEmpty()) return RepoResult.success(0)
         return try {
-            val already = firestore.collection(USERS).document(uid)
-                .collection(VOCAB)
-                .get()
-                .await()
-                .documents
-                .mapNotNull { it.getString("wordId") }
-                .toSet()
-            val newIds = wordIds.filter { it !in already }
-            if (newIds.isEmpty()) {
-                RepoResult.success(0)
+            val knownIds = contentRepository.vocabulary().asSequence().map { it.id }.toSet()
+            if (wordIds.any { it !in knownIds }) {
+                RepoResult.error("invalid_word")
             } else {
-                val batch = firestore.batch()
-                newIds.forEach { wordId ->
-                    batch.set(
-                        firestore.collection(USERS).document(uid).collection(VOCAB).document(wordId),
-                        mapOf(
-                            "wordId" to wordId,
-                            "learnedAt" to FieldValue.serverTimestamp(),
-                        ),
-                    )
-                }
-                batch.update(
-                    firestore.collection(USERS).document(uid),
-                    "stats.vocabLearned",
-                    FieldValue.increment(newIds.size.toLong()),
-                )
-                batch.commit().await()
-                RepoResult.success(newIds.size)
+                serverEconomyClient.markVocabularyLearned(uid, wordIds.distinct())
             }
-        } catch (t: Throwable) {
+        } catch (_: Throwable) {
             RepoResult.error("vocab_write_failed")
         }
     }

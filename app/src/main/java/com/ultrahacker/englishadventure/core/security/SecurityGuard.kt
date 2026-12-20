@@ -76,9 +76,9 @@ class SecurityGuard(
     /**
      * Compares the live signature against BuildConfig.EXPECTED_SIGNING_SHA256.
      *
-     * TODO(release): set EXPECTED_SIGNING_SHA256 in build.gradle.kts to the
-     *  production keystore hash before shipping. An empty expected hash means
-     *  log-only mode: mismatches are reported but NEVER block gameplay.
+     * Set the optional signing.expectedSha256 value in local.properties only
+     * after confirming the Play App Signing certificate. An empty value means
+     * log-only mode: mismatches are reported but NEVER block gameplay.
      */
     fun verifyExpectedSignature(): Boolean {
         val expected = BuildConfig.EXPECTED_SIGNING_SHA256

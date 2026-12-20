@@ -6,25 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.ultrahacker.englishadventure.core.ads.AdMobManager
 import com.ultrahacker.englishadventure.data.repo.RepoResult
 import com.ultrahacker.englishadventure.di.AppContainer
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /**
- * Owns the "Watch Ad for Stars" flow.
- *
- * Hard invariants:
- *  - The server grants stars via the [com.ultrahacker.englishadventure.di.AppContainer.adRewardRepository]
- *    callable, NEVER client-side. This prevents the rule violations that
- *    the legacy `ProgressRepository.recordActivityBest` had.
- *  - The reward callback [AdMobManager.showRewarded] is only invoked AFTER
- *    the AdMob SDK confirms the user watched the ad to completion
- *    (onUserEarnedReward fires at the end of the play).
- *  - Every server call uses a fresh, single-use [adEventId] (UUID) so
- *    replays, retries or duplicate dismissals cannot double-credit the
- *    user; the function rejects a reused id.
+ * Owns the "Watch Ad for Stars" flow. The SDK reward callback is never trusted
+ * for currency: the client creates a server session, passes its nonce to AdMob
+ * SSV, and waits for the backend to report a verified, idempotently granted reward.
  */
 class EarnStarsViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -37,55 +28,76 @@ class EarnStarsViewModel(private val container: AppContainer) : ViewModel() {
         _state.value = _state.value.copy(adReady = ads.isRewardedReady())
     }
 
-    /**
-     * Shows the rewarded interstitial. On completion calls
-     * `claimAdReward` cloud function which credits the user server-side.
-     */
+    /** Starts a server-issued AdMob session, then shows the currently loaded ad. */
     fun watchAdForStars(activity: Activity?) {
         if (_state.value.busy) return
-        _state.value = _state.value.copy(busy = true, errorMessage = null)
-        val adEventId = UUID.randomUUID().toString()
-        ads.showRewarded(
-            activity = activity,
-            onReward = {
-                claimOnServer(adEventId)
-            },
-            onFailure = { cause ->
-                _state.value = _state.value.copy(
-                    busy = false,
-                    adReady = ads.isRewardedReady(),
-                    errorMessage = friendly(cause),
-                )
-            },
-        )
-    }
+        _state.value = _state.value.copy(busy = true, errorMessage = null, lastReward = null)
 
-    private fun claimOnServer(adEventId: String) {
+        val uid = container.authRepository.authState.value?.uid
+        if (uid == null) {
+            finishWithError("not_signed_in")
+            return
+        }
+        if (activity == null) {
+            finishWithError("no_activity")
+            return
+        }
+        if (!ads.isRewardedReady()) {
+            finishWithError("not_loaded")
+            return
+        }
+
         viewModelScope.launch {
-            val uid = container.authRepository.authState.value?.uid
-            if (uid == null) {
-                _state.value = _state.value.copy(busy = false, errorMessage = "not_signed_in")
-                return@launch
-            }
-            when (val res = container.adRewardRepository.claimAdReward(uid = uid, adEventId = adEventId)) {
+            when (val result = container.adRewardRepository.createAdRewardSession(uid)) {
+                is RepoResult.Error -> finishWithError(result.cause)
                 is RepoResult.Success -> {
-                    val reward = res.data
-                    _state.value = _state.value.copy(
-                        busy = false,
-                        adReady = ads.isRewardedReady(),
-                        lastReward = reward,
-                        errorMessage = null,
-                    )
-                }
-                is RepoResult.Error -> {
-                    _state.value = _state.value.copy(
-                        busy = false,
-                        adReady = ads.isRewardedReady(),
-                        errorMessage = res.cause,
+                    val sessionId = result.data.sessionId
+                    ads.showRewarded(
+                        activity = activity,
+                        userId = result.data.adMobUserId,
+                        customData = sessionId,
+                        onReward = { pollForVerifiedReward(uid, sessionId) },
+                        onFailure = { cause -> finishWithError(cause) },
                     )
                 }
             }
         }
+    }
+
+    /** The local SDK event only starts this poll; only an SSV receipt completes it. */
+    private fun pollForVerifiedReward(uid: String, sessionId: String) {
+        viewModelScope.launch {
+            repeat(20) { attempt ->
+                when (val result = container.adRewardRepository.claimAdReward(uid, sessionId)) {
+                    is RepoResult.Error -> {
+                        finishWithError(result.cause)
+                        return@launch
+                    }
+                    is RepoResult.Success -> {
+                        val receipt = result.data
+                        if (receipt != null) {
+                            _state.value = _state.value.copy(
+                                busy = false,
+                                adReady = ads.isRewardedReady(),
+                                lastReward = receipt,
+                                errorMessage = null,
+                            )
+                            return@launch
+                        }
+                    }
+                }
+                if (attempt < 19) delay(1_000)
+            }
+            finishWithError("ad_reward_pending")
+        }
+    }
+
+    private fun finishWithError(cause: String) {
+        _state.value = _state.value.copy(
+            busy = false,
+            adReady = ads.isRewardedReady(),
+            errorMessage = friendly(cause),
+        )
     }
 
     fun dismissError() {
@@ -93,9 +105,15 @@ class EarnStarsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun friendly(cause: String): String = when (cause) {
+        "rewarded_ads_disabled" -> "Rewarded ads are not available yet."
         "not_loaded" -> "Ad is still loading. Try again in a moment."
         "no_activity" -> "Couldn\'t open the ad right now."
-        "show_failed" -> "Ad couldn\'t play. Please try again."
+        "show_failed", "not_rewarded" -> "Ad couldn\'t play. Please try again."
+        "ad_reward_pending" -> "We’re still verifying this ad. Confirmed stars will appear shortly."
+        "ad_reward_expired" -> "This ad session expired before verification completed. Please try again."
+        "ad_reward_rejected" -> "This ad could not be verified. No stars were added."
+        "invalid_response" -> "We couldn’t confirm the reward. Please check your balance and try again."
+        "not_signed_in" -> "Please sign in before watching an ad."
         else -> "Something went wrong. Please try again."
     }
 }

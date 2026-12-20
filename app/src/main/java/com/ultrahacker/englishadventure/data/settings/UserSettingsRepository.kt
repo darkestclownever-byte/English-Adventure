@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ultrahacker.englishadventure.core.util.Lang
@@ -21,10 +20,6 @@ data class UserSettings(
     val ttsEnabled: Boolean = true,
     val reducedMotion: Boolean = false,
     val parentPin: String = "",
-    /** ADDITIVE (feature phase): parent-configured daily learning goal in minutes (10..60). */
-    val dailyGoalMin: Int = 20,
-    /** ADDITIVE (feature phase): parent toggle for learning-reminder notifications (WorkManager TODO). */
-    val notifyReminders: Boolean = true,
 )
 
 /**
@@ -38,8 +33,6 @@ class UserSettingsRepository(private val context: Context) {
         val TTS_ENABLED = stringPreferencesKey("tts_enabled")
         val REDUCED_MOTION = stringPreferencesKey("reduced_motion")
         val PARENT_PIN = stringPreferencesKey("parent_pin")
-        val DAILY_GOAL_MIN = intPreferencesKey("daily_goal_min")
-        val NOTIFY_REMINDERS = stringPreferencesKey("notify_reminders")
     }
 
     /** Emits the full settings snapshot on every change. */
@@ -49,8 +42,6 @@ class UserSettingsRepository(private val context: Context) {
             ttsEnabled = prefs[Keys.TTS_ENABLED]?.toBooleanStrictOrNull() ?: true,
             reducedMotion = prefs[Keys.REDUCED_MOTION]?.toBooleanStrictOrNull() ?: false,
             parentPin = prefs[Keys.PARENT_PIN].orEmpty(),
-            dailyGoalMin = (prefs[Keys.DAILY_GOAL_MIN] ?: 20).coerceIn(10, 60),
-            notifyReminders = prefs[Keys.NOTIFY_REMINDERS]?.toBooleanStrictOrNull() ?: true,
         )
     }
 
@@ -70,13 +61,9 @@ class UserSettingsRepository(private val context: Context) {
         context.userSettingsStore.edit { it[Keys.PARENT_PIN] = pin }
     }
 
-    /** ADDITIVE (feature phase): persists the parent-configured daily goal. */
-    suspend fun setDailyGoalMin(minutes: Int) {
-        context.userSettingsStore.edit { it[Keys.DAILY_GOAL_MIN] = minutes.coerceIn(10, 60) }
+    /** Remove all local preferences after the account is permanently deleted. */
+    suspend fun clearAll() {
+        context.userSettingsStore.edit { it.clear() }
     }
 
-    /** ADDITIVE (feature phase): persists the reminder-notification preference. */
-    suspend fun setNotifyReminders(enabled: Boolean) {
-        context.userSettingsStore.edit { it[Keys.NOTIFY_REMINDERS] = enabled.toString() }
-    }
 }

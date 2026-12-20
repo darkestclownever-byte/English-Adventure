@@ -37,8 +37,8 @@ class SpeechRecognitionManager(private val context: Context) {
     /**
      * Starts one listening session.
      *
-     * NOTE: RECORD_AUDIO must already be granted by the caller (Phase 1 does
-     * not request runtime permissions).
+     * This prototype is not wired into the shipped UI. The release manifest
+     * intentionally omits RECORD_AUDIO and the app does not request microphone access.
      */
     fun listen(): Flow<SpeechResult> {
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {

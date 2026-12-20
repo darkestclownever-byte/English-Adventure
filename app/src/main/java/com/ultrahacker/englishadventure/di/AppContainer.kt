@@ -19,6 +19,7 @@ import com.ultrahacker.englishadventure.data.repo.ShopRepository
 import com.ultrahacker.englishadventure.data.repo.VocabularyRepository
 import com.ultrahacker.englishadventure.data.repo.AdRewardRepository
 import com.ultrahacker.englishadventure.data.repo.ServerRewardsClient
+import com.ultrahacker.englishadventure.data.repo.ServerEconomyClient
 import com.ultrahacker.englishadventure.data.settings.UserSettingsRepository
 
 /**
@@ -60,11 +61,15 @@ class AppContainer(private val appContext: Context) {
 
     private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 
-    val profileRepository: ProfileRepository by lazy { ProfileRepository(firestore) }
+    val serverEconomyClient: ServerEconomyClient by lazy { ServerEconomyClient() }
+
+    val profileRepository: ProfileRepository by lazy {
+        ProfileRepository(firestore, serverEconomyClient)
+    }
 
     val leaderboardRepository: LeaderboardRepository by lazy { LeaderboardRepository(firestore) }
 
-    val progressRepository: ProgressRepository by lazy { ProgressRepository(firestore, leaderboardRepository, serverRewardsClient) }
+    val progressRepository: ProgressRepository by lazy { ProgressRepository(firestore, serverRewardsClient) }
 
     val mistakeRepository: MistakeRepository by lazy { MistakeRepository(firestore) }
 
@@ -77,7 +82,7 @@ class AppContainer(private val appContext: Context) {
     }
 
     val shopRepository: ShopRepository by lazy {
-        ShopRepository(firestore, contentRepository, analyticsTracker)
+        ShopRepository(firestore, contentRepository, analyticsTracker, serverEconomyClient)
     }
 
     val serverRewardsClient: ServerRewardsClient by lazy { ServerRewardsClient() }
@@ -85,7 +90,7 @@ class AppContainer(private val appContext: Context) {
     val adRewardRepository: AdRewardRepository by lazy { AdRewardRepository() }
 
     val vocabularyRepository: VocabularyRepository by lazy {
-        VocabularyRepository(firestore, contentRepository)
+        VocabularyRepository(firestore, contentRepository, serverEconomyClient)
     }
 }
 

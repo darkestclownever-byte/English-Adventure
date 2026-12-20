@@ -85,24 +85,11 @@ class LeaderboardViewModel(private val container: AppContainer) : ViewModel() {
                 return@launch
             }
             _state.value = _state.value.copy(myUid = uid)
-            var name = ""
-            var avatarId = "fox"
             try {
                 container.profileRepository.observeProfile(uid).first()?.let { profile ->
-                    name = profile.displayName
-                    avatarId = profile.avatarId.ifBlank { "fox" }
                     _state.value = _state.value.copy(profile = profile)
                 }
             } catch (_: Throwable) {
-            }
-            // Refresh my row so today's XP shows even before the next attempt.
-            runCatching {
-                container.leaderboardRepository.upsertMyEntry(
-                    uid = uid,
-                    name = name.ifBlank { "Explorer" },
-                    avatarId = avatarId,
-                    weeklyXpDelta = 0,
-                )
             }
             loadFirstPage()
         }

@@ -357,7 +357,10 @@ fun AppNavHost(navController: NavHostController) {
         }
 
         composable(Routes.PARENT_DASHBOARD) {
-            ParentDashboardScreen(onBack = { navController.popBackStack() })
+            ParentDashboardScreen(
+                onBack = { navController.popBackStack() },
+                onAccountDeleted = onSignedOut,
+            )
         }
     }
 }
