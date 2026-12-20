@@ -31,30 +31,32 @@ class ServerEconomyClient(
         state: DailyChallengeState,
         xpReward: Int,
         starReward: Int,
-    ): RepoResult<DailyChallengeState> = try {
-        val payload = call(
-            "claimDailyReward",
-            mapOf(
-                "uid" to uid,
-                "date" to state.date,
-                "target" to state.target,
-                "xpReward" to xpReward,
-                "starReward" to starReward,
-            ),
-        ) ?: return RepoResult.error("invalid_response")
-        if (payload["claimed"] != true) return RepoResult.error("invalid_response")
-        RepoResult.success(
-            DailyChallengeState(
-                date = payload["date"] as? String ?: state.date,
-                progress = payload.intValue("progress") ?: state.progress,
-                target = payload.intValue("target") ?: state.target,
-                claimed = true,
-            ),
-        )
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        RepoResult.error(errorCause(error))
+    ): RepoResult<DailyChallengeState> {
+        return try {
+            val payload = call(
+                "claimDailyReward",
+                mapOf(
+                    "uid" to uid,
+                    "date" to state.date,
+                    "target" to state.target,
+                    "xpReward" to xpReward,
+                    "starReward" to starReward,
+                ),
+            ) ?: return RepoResult.error("invalid_response")
+            if (payload["claimed"] != true) return RepoResult.error("invalid_response")
+            RepoResult.success(
+                DailyChallengeState(
+                    date = payload["date"] as? String ?: state.date,
+                    progress = payload.intValue("progress") ?: state.progress,
+                    target = payload.intValue("target") ?: state.target,
+                    claimed = true,
+                ),
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            RepoResult.error(errorCause(error))
+        }
     }
 
     suspend fun spendHintStars(
