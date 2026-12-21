@@ -19,8 +19,8 @@ import com.ultrahacker.englishadventure.di.AppContainer
  */
 class EnglishAdventureApp : Application(), Configuration.Provider {
 
-    override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
+    override fun getWorkManagerConfiguration(): Configuration =
+        Configuration.Builder()
             .setMinimumLoggingLevel(if (BuildConfig.DEBUG) Log.DEBUG else Log.INFO)
             .build()
 
