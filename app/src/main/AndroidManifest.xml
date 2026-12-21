@@ -14,6 +14,21 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.EnglishAdventure">
 
+        <!--
+          WorkManager's automatic Startup initializer was crashing before the app could open
+          in the minified release. Let WorkManager initialize lazily from the Application's
+          Configuration.Provider only if a dependency requests it.
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+        </provider>
+
         <!-- Debug uses Google's test App ID; release uses the owner's App ID when ads are enabled. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
