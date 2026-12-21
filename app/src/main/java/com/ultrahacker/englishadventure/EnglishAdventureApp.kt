@@ -2,6 +2,8 @@ package com.ultrahacker.englishadventure
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
+import androidx.work.Configuration
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
@@ -15,7 +17,12 @@ import com.ultrahacker.englishadventure.di.AppContainer
  * Application entry point: boots Firebase, App Check, Crashlytics/Analytics,
  * and AdMob; exposes the manual DI container.
  */
-class EnglishAdventureApp : Application() {
+class EnglishAdventureApp : Application(), Configuration.Provider {
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setMinimumLoggingLevel(if (BuildConfig.DEBUG) Log.DEBUG else Log.INFO)
+            .build()
 
     /** Lazily-built manual dependency graph. */
     lateinit var appContainer: AppContainer
