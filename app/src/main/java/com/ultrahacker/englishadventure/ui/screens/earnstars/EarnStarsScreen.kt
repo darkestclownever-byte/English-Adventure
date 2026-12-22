@@ -209,9 +209,9 @@ private fun EarnStarsContent(
                 Text(
                     text = str(
                         lang,
-                        "Ad loading… try in a moment!",
-                        "विज्ञापन लोड हो रहा है… थोड़ी देर में कोशिश करें!",
-                        "Ad load ho raha hai… thodi der mein try karo!",
+                        "Ads are loading or taking a short break. Try again later!",
+                        "विज्ञापन लोड हो रहे हैं या थोड़ा आराम कर रहे हैं। बाद में फिर कोशिश करें!",
+                        "Ads load ho rahe hain ya chhota break le rahe hain. Baad mein try karo!",
                     ),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
@@ -244,9 +244,9 @@ private fun EarnStarsContent(
                     Text(
                         text = str(
                             lang,
-                            "Up to 10 free stars every day!",
-                            "हर दिन 10 तक मुफ्त सितारे!",
-                            "Har din 10 tak free stars!",
+                            "Up to 4 free stars every day!",
+                            "हर दिन 4 तक मुफ्त सितारे!",
+                            "Har din 4 tak free stars!",
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),

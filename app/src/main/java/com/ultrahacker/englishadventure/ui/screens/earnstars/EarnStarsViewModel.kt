@@ -4,6 +4,7 @@ import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ultrahacker.englishadventure.core.ads.AdMobManager
+import com.ultrahacker.englishadventure.core.ads.FullScreenAdBlockReason
 import com.ultrahacker.englishadventure.data.repo.RepoResult
 import com.ultrahacker.englishadventure.di.AppContainer
 import kotlinx.coroutines.delay
@@ -42,8 +43,17 @@ class EarnStarsViewModel(private val container: AppContainer) : ViewModel() {
             finishWithError("no_activity")
             return
         }
+        if (!ads.isRewardedAdEnabled()) {
+            finishWithError("rewarded_ads_disabled")
+            return
+        }
         if (!ads.isRewardedReady()) {
-            finishWithError("not_loaded")
+            val cause = when (ads.fullScreenAdBlockReason()) {
+                FullScreenAdBlockReason.DAILY_LIMIT -> "daily_ad_cap_reached"
+                FullScreenAdBlockReason.MINIMUM_INTERVAL -> "ad_frequency_cooldown"
+                null -> "not_loaded"
+            }
+            finishWithError(cause)
             return
         }
 
@@ -106,6 +116,8 @@ class EarnStarsViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun friendly(cause: String): String = when (cause) {
         "rewarded_ads_disabled" -> "Rewarded ads are not available yet."
+        "daily_ad_cap_reached" -> "Today's ad limit has been reached. Please try again after the daily reset."
+        "ad_frequency_cooldown" -> "Please wait 30 minutes before watching another ad."
         "not_loaded" -> "Ad is still loading. Try again in a moment."
         "no_activity" -> "Couldn\'t open the ad right now."
         "show_failed", "not_rewarded" -> "Ad couldn\'t play. Please try again."
