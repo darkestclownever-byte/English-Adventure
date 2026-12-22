@@ -3,6 +3,9 @@ package com.ultrahacker.englishadventure.core.ads
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -32,13 +35,16 @@ import kotlinx.coroutines.flow.asStateFlow
  *  1. Initialize Mobile Ads SDK once at process start.
  *  2. Cache & display banner, interstitial, app-open, and optionally rewarded ads.
  *     Rewarded payouts are credited only after the backend validates AdMob SSV.
- *  3. Be safe across configuration changes, Activity destruction, and re-entry.
- *  4. Surface ad lifecycle (loaded/loading/failed) to the UI through a StateFlow.
- *  5. Honor AdMob policy: never auto-click, never force the user, never block
+ *  3. Share a persistent cap across all full-screen formats: two impressions per UTC day,
+ *     with at least 30 minutes between impressions.
+ *  4. Be safe across configuration changes, Activity destruction, and re-entry.
+ *  5. Surface ad lifecycle (loaded/loading/failed) to the UI through a StateFlow.
+ *  6. Honor AdMob policy: never auto-click, never force the user, never block
  *     core flow if an ad fails to load.
  *
- * The App ID and variant-specific unit IDs are injected by Gradle. Banners
- * auto-refresh; the screen composable builds the AdView in its own layout.
+ * The App ID and variant-specific unit IDs are injected by Gradle. Banner AdViews
+ * are created by the screen composable; their server-side refresh setting is documented
+ * in [com.ultrahacker.englishadventure.ui.screens.common.BannerAd].
  */
 class AdMobManager private constructor(private val app: Application) :
     DefaultLifecycleObserver {
@@ -46,10 +52,37 @@ class AdMobManager private constructor(private val app: Application) :
     private val _state = MutableStateFlow(AdState())
     /** Latest state for UI debugging / ad-aware UI. */
     val state: StateFlow<AdState> = _state.asStateFlow()
+    private val adFrequencyPreferences =
+        app.getSharedPreferences(AD_FREQUENCY_PREFERENCES, Context.MODE_PRIVATE)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var currentActivity: Activity? = null
+    private val activityLifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+            currentActivity = activity
+        }
+
+        override fun onActivityStarted(activity: Activity) {
+            currentActivity = activity
+        }
+
+        override fun onActivityResumed(activity: Activity) {
+            currentActivity = activity
+        }
+
+        override fun onActivityPaused(activity: Activity) {
+            if (currentActivity === activity) currentActivity = null
+        }
+
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+        override fun onActivityDestroyed(activity: Activity) {
+            if (currentActivity === activity) currentActivity = null
+        }
+    }
 
     private var appOpenAd: AppOpenAd? = null
     private var isLoadingAppOpen = false
-    private var lastAppOpenShownMs: Long = 0L
     private var currentInterstitial: InterstitialAd? = null
     private var isLoadingInterstitial = false
     private var currentRewarded: RewardedInterstitialAd? = null
@@ -57,6 +90,7 @@ class AdMobManager private constructor(private val app: Application) :
     private var isRewardedShowing = false
 
     init {
+        app.registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
     }
 
@@ -87,8 +121,40 @@ class AdMobManager private constructor(private val app: Application) :
     }
 
     override fun onStart(owner: LifecycleOwner) {
-        // App moved to foreground.
-        showAppOpenIfReady(owner as? Activity)
+        // ProcessLifecycleOwner is not an Activity; defer until activity callbacks
+        // have updated the current foreground Activity.
+        mainHandler.post { showAppOpenIfReady(currentActivity) }
+    }
+
+    private fun readFullScreenAdFrequencyState(): FullScreenAdFrequencyState =
+        FullScreenAdFrequencyState(
+            utcDay = adFrequencyPreferences.getLong(KEY_FULL_SCREEN_DAY, NO_SAVED_DAY),
+            impressionsToday = adFrequencyPreferences.getInt(KEY_FULL_SCREEN_COUNT, 0),
+            lastShownAtMs = adFrequencyPreferences.getLong(KEY_LAST_FULL_SCREEN_SHOWN_MS, 0L),
+        )
+
+    private fun fullScreenAdBlockReasonAt(nowMs: Long): FullScreenAdBlockReason? =
+        FullScreenAdFrequencyCap.blockReason(nowMs, readFullScreenAdFrequencyState())
+
+    /** Exposes the specific shared-cap reason so the rewarded flow can explain its cooldown. */
+    internal fun fullScreenAdBlockReason(): FullScreenAdBlockReason? =
+        if (BuildConfig.ADMOB_ENABLED) {
+            fullScreenAdBlockReasonAt(System.currentTimeMillis())
+        } else {
+            null
+        }
+
+    /** Records an impression only after the SDK confirms the full-screen ad appeared. */
+    private fun recordFullScreenAdShown(nowMs: Long = System.currentTimeMillis()) {
+        val updatedState = FullScreenAdFrequencyCap.recordImpression(
+            nowMs = nowMs,
+            state = readFullScreenAdFrequencyState(),
+        )
+        adFrequencyPreferences.edit()
+            .putLong(KEY_FULL_SCREEN_DAY, updatedState.utcDay)
+            .putInt(KEY_FULL_SCREEN_COUNT, updatedState.impressionsToday)
+            .putLong(KEY_LAST_FULL_SCREEN_SHOWN_MS, updatedState.lastShownAtMs)
+            .apply()
     }
 
     // -------------------------------------------------------------------------
@@ -120,17 +186,17 @@ class AdMobManager private constructor(private val app: Application) :
     }
 
     private fun showAppOpenIfReady(activity: Activity?) {
-        if (activity == null) return
-        // Throttle: never show more than once per 4 minutes.
-        val now = System.currentTimeMillis()
-        if (now - lastAppOpenShownMs < MIN_APP_OPEN_GAP_MS) return
+        if (activity == null || fullScreenAdBlockReason() != null) return
         val ad = appOpenAd ?: run { loadAppOpen(); return }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdShowedFullScreenContent() {
+                recordFullScreenAdShown()
+            }
+
             override fun onAdDismissedFullScreenContent() {
                 appOpenAd = null
-                lastAppOpenShownMs = System.currentTimeMillis()
                 _state.value = _state.value.copy(appOpenLoaded = false)
-                // Refresh for the next foreground.
+                // Refresh for the next foreground; the shared cap controls display frequency.
                 loadAppOpen()
             }
 
@@ -177,13 +243,17 @@ class AdMobManager private constructor(private val app: Application) :
      * that has a natural transition point. Returns true if shown.
      */
     fun showInterstitial(activity: Activity?): Boolean {
-        if (!BuildConfig.ADMOB_ENABLED) return false
+        if (!BuildConfig.ADMOB_ENABLED || fullScreenAdBlockReason() != null) return false
         val ad = currentInterstitial ?: run {
             preloadInterstitial()
             return false
         }
         val act = activity ?: return false
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdShowedFullScreenContent() {
+                recordFullScreenAdShown()
+            }
+
             override fun onAdDismissedFullScreenContent() {
                 currentInterstitial = null
                 _state.value = _state.value.copy(interstitialLoaded = false)
@@ -247,6 +317,17 @@ class AdMobManager private constructor(private val app: Application) :
             onFailure("rewarded_ads_disabled")
             return
         }
+        when (fullScreenAdBlockReason()) {
+            FullScreenAdBlockReason.DAILY_LIMIT -> {
+                onFailure("daily_ad_cap_reached")
+                return
+            }
+            FullScreenAdBlockReason.MINIMUM_INTERVAL -> {
+                onFailure("ad_frequency_cooldown")
+                return
+            }
+            null -> Unit
+        }
         if (userId.isBlank() || customData.isBlank()) {
             onFailure("invalid_reward_session")
             return
@@ -287,6 +368,10 @@ class AdMobManager private constructor(private val app: Application) :
         isRewardedShowing = true
         var sdkReportedReward = false
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdShowedFullScreenContent() {
+                recordFullScreenAdShown()
+            }
+
             override fun onAdDismissedFullScreenContent() {
                 isRewardedShowing = false
                 currentRewarded = null
@@ -326,9 +411,13 @@ class AdMobManager private constructor(private val app: Application) :
         }
     }
 
+    /** Whether rewarded ads are enabled for this build, independent of load/cap state. */
+    fun isRewardedAdEnabled(): Boolean =
+        BuildConfig.ADMOB_ENABLED && BuildConfig.ADMOB_REWARDED_ENABLED
+
     /** True when a rewarded ad is ready to show. UI can gate the button on this. */
     fun isRewardedReady(): Boolean =
-        BuildConfig.ADMOB_ENABLED && BuildConfig.ADMOB_REWARDED_ENABLED && currentRewarded != null
+        isRewardedAdEnabled() && currentRewarded != null && fullScreenAdBlockReason() == null
 
     /** Currently only consumed by tests/screens. */
     @Suppress("unused")
@@ -343,7 +432,11 @@ class AdMobManager private constructor(private val app: Application) :
 
     companion object {
         private const val TAG = "AdMobManager"
-        private const val MIN_APP_OPEN_GAP_MS = 4L * 60 * 1000
+        private const val AD_FREQUENCY_PREFERENCES = "ad_frequency_caps"
+        private const val KEY_FULL_SCREEN_DAY = "full_screen_day_utc"
+        private const val KEY_FULL_SCREEN_COUNT = "full_screen_count"
+        private const val KEY_LAST_FULL_SCREEN_SHOWN_MS = "last_full_screen_shown_ms"
+        private const val NO_SAVED_DAY = FullScreenAdFrequencyState.NO_SAVED_DAY
 
         @Volatile private var INSTANCE: AdMobManager? = null
         @Volatile private var initialized = false

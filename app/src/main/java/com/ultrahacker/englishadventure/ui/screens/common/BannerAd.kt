@@ -18,7 +18,9 @@ import com.ultrahacker.englishadventure.core.ads.AdConfig
  * [AdSize.BANNER] (50dp tall); release builds omit it when IDs are unset.
  *
  * Notes:
- *  - Banner auto-refreshes inside the AdView; no app-side timer needed.
+ *  - The app makes one initial request per AdView and does not run a refresh timer.
+ *    Automatic banner refresh is controlled by the AdMob ad-unit setting, not this
+ *    composable; child-directed production banner units should be set to No refresh.
  *  - Each Composable instance gets its own AdView so disposal via the
  *    Compose tree is clean and avoids the well-known leaked-view crash.
  *  - When the ad fails, the AdView is still attached (it just stays empty),
@@ -39,6 +41,6 @@ fun BannerAd(modifier: Modifier = Modifier) {
                 loadAd(AdRequest.Builder().build())
             }
         },
-        update = { /* AdView auto-refreshes; no manual refresh needed. */ },
+        update = { /* No app-managed refresh; see the AdMob unit setting for refresh policy. */ },
     )
 }

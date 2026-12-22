@@ -34,6 +34,12 @@ admob.rewardedEnabled=false
 # ADMOB_REWARDED_INTERSTITIAL_UNIT_ID=ca-app-pub-XXXXXXXXXXXXXXXX/RRRRRRRRRR
 ```
 
+## Ad frequency and child-directed settings
+
+`AdMobManager.initialize()` keeps child-directed treatment enabled and the maximum ad content rating at `G`. App-open, interstitial, and user-initiated rewarded interstitial ads share a persisted cap of two full-screen impressions per UTC day, with at least 30 minutes between impressions; the limit survives process restarts. Rewarded ads count toward the same cap so the user cannot get around it by switching formats.
+
+For every production banner ad unit, set automatic refresh to **No refresh** in AdMob. The SDK's banner refresh behavior is configured on the ad unit, so the app cannot override that console setting; `BannerAd` itself issues one initial load per attached `AdView` and has no app-managed refresh timer. Recheck this setting if a banner unit is replaced or recreated.
+
 ## Build
 
 Install JDK 17 or newer compatible with the project's AGP 9.3.2/Gradle 9.5.0 and Android SDK Platform 37. Set `JAVA_HOME`/`ANDROID_HOME`; the repository no longer pins a developer-specific `org.gradle.java.home`. Then, from the repository root:
